@@ -7,24 +7,26 @@ numbers in [PERFORMANCE.md](PERFORMANCE.md).
 **Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/faster-loading`, engine `perf/sd-reading`
 
 ## Now
-Phase 2 is done. Goal of phase 3: no visible stutter. Tenth play session (6 minutes, no crash): reading an
-image fell from 42 to 1.4 ms and counting memory from 20 to 2.3 ms. What was left had other causes, and
-these are fixed in the emulator but **not measured on the console yet**:
-- Full garbage collections (540 ms on every map change and battle) now advance in small steps (Ruby patch
-  0007). In the emulator the longest pause after a battle went from 870 to about 80 ms.
-- The list of files in a folder was read again after a missing name or a screenshot (440 ms for cries in the emulator). Now
-  once, in the background while the game starts.
-- Songs are opened and sound effects decoded on a loader thread. The emulator has no sound: **this has only
-  been compiled**, so listen for missing or wrong sounds.
-- Windows are refreshed once per frame (`window_refresh.rb`), and drawn letters are kept as textures.
+Phase 2 is done. Goal of phase 3: no visible stutter. Eleventh play session (6.5 minutes, no crash, sound
+right): garbage collection fell from 6.0 to 0.4 s of slow frames and sounds from 5.9 s to none. What is left
+is mostly images. These are done and **not measured on the console yet**:
+- Decoded images stay in linear memory, tilesets too (`ImageStore`). In the emulator the images of a second
+  battle take 117 ms, not 1870.
+- `pngreader.h` decodes PNG in place of libpng: 40 % less time in the emulator. Same pixels as libpng in all
+  24,310 images of Essentials and Añil that it reads; 46 are left to libpng.
+- `file_checks.rb`: asking whether an image exists no longer opens it (suspected cause of 250 ms per cursor
+  move in the party screen).
 
 ## Next
-1. Play session on the console with the above, then open the pull requests.
-2. Text of windows: the level up window still lays out and draws its text about four times.
-3. Decoding PNG: 27 ms per image on the console, and 750 ms for the `Outside` tileset on each map change.
-4. The rest of phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), then native sprite
-   updates.
-5. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
+1. Play session on the console with the above. About 20 ms per image are neither reading nor decoding: the
+   log line `png files so far` now splits them (open, close, header, texture, keep). The emulator cannot
+   tell: there opening or closing a file takes exactly one frame.
+2. Open the pull requests: engine `perf/sd-reading`, then `feat/faster-loading` here.
+3. First load of an image: decode on the spare core, or ahead of time.
+4. Text of windows: the level up window still lays out and draws its text about four times.
+5. The rest of phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), saving (950 ms), then native
+   sprite updates.
+6. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
 
 ## Known facts
 - Pokémon Añil 4.14 is in `games/` on the owner's PC for phase 4: 26,571 files, its own sound bank, 44 MP3,
@@ -44,4 +46,5 @@ these are fixed in the emulator but **not measured on the console yet**:
   a free one for the app is still to be chosen.
 
 ## Waiting for the owner
-The version above is on the console: a play session of about 5 minutes, listening to sounds and songs.
+A play session of about 5 minutes with the version above, entering and leaving houses, with two or more
+battles and the party screen.

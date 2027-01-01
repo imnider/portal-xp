@@ -52,6 +52,13 @@ check_converter() {
     --id portal-xp-convert-test --patch-set tests/converter/patches --clean
   smoke converter "$ENGINE" convert --sd-dir "$OUT/convert/sd/portal-xp=portal-xp"
 }
+# PNG reader: every kind of file and damaged ones, on the PC with memory checks.
+check_png() {
+  local a="$OUT/png" m=engine/3ds/display
+  mkdir -p "$a"
+  g++ -std=c++14 -O1 -g -Wall -Wextra -fsanitize=address,undefined -I"$m" tests/png/read.cpp "$m/pngreader.cpp" -lz -o "$a/read"
+  ruby tests/png/png_test.rb "$a/read" "$a/files"
+}
 # MIDI player: on the PC with memory checks, then on the emulator (without sound: it has no DSP).
 check_midi() {
   local a="$OUT/midi" m=engine/3ds/platform/midi g=portal-xp/game
@@ -98,8 +105,8 @@ fi
 if [ "${1:-}" = --body ]; then "check_$2"; exit; fi
 
 [ $# -gt 0 ] || set -- all
-[ "$*" != all ] || set -- hello engine render title tile converter midi
+[ "$*" != all ] || set -- hello engine render title tile converter midi png
 for c in "$@"; do
-  case "$c" in hello|engine|render|title|tile|converter|midi|map|session|doors|battle|leak|grass|attack) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
+  case "$c" in hello|engine|render|title|tile|converter|midi|png|map|session|doors|battle|leak|grass|attack) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
 done
 printf '%s\n' "$@" | xargs -P "${PX_CHECKS:-3}" -I{} bash "$0" --one {}

@@ -62,7 +62,23 @@ asking for the free heap (`mallinfo`) for every 32 rows of an image:
 
 Ninth session, 198 images in 5 minutes: reading the SD card 8.4 s, decoding 3.9, asking for the free heap
 4.1 (20 ms per image, asked twice), packing 0.5, uploading 0.5. The heap is counted without `mallinfo`
-since then: 71 ms to 3 for the 36 images of `check session` in the emulator, not measured on the console yet.
+since then: 71 ms to 3 for the 36 images of `check session` in the emulator, and 20 to 2.3 ms per image on
+the console (tenth session).
+
+**Garbage collection and sounds no longer stop the game** (tenth and eleventh sessions, 2027-01-01, same
+console, session recorder on; portal-xp 564bbe3 and fcbe5fb, engine d2d5be17 in the eleventh). Time
+added up over all slow frames. The sessions were not the same route, so compare the causes, not the totals:
+
+| Cause | Tenth session (6 min) | Eleventh session (6.5 min) |
+|---|---|---|
+| Garbage collection | 6.0 s | 0.4 s |
+| Loading sounds and songs | 5.9 s | 0 |
+| Images | 11.6 s (168 decoded) | 19.2 s (457 decoded) |
+| A wild battle starts, longest frame | 1.3 to 2.8 s | 1.2 to 1.4 s |
+| Leaving a house | 1.8 to 2.1 s | 1.3 to 1.5 s |
+
+More images were decoded because fewer stayed in memory: the image cache only used the heap, and only
+while 10 MB of it were free. About half of the 19.2 s is not decoding but what surrounds it, 20 ms per image.
 
 **MIDI music** (same session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.
