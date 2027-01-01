@@ -44,4 +44,4 @@ these are fixed in the emulator but **not measured on the console yet**:
   a free one for the app is still to be chosen.
 
 ## Waiting for the owner
-Nothing yet: the version is being checked before it goes to the console.
+The version above is on the console: a play session of about 5 minutes, listening to sounds and songs.
