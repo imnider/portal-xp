@@ -4,7 +4,7 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/midi` on top of `feat/faster-images`; engine `feat/midi` on top of `perf/image-loading`
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/midi`, engine `dev`
 
 ## Now
 Phase 2 is done. Eighth play session (17 minutes): no crash, nothing black, Focus Energy used twice. Textures
