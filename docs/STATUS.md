@@ -7,19 +7,18 @@ numbers in [PERFORMANCE.md](PERFORMANCE.md).
 **Updated:** 2027-01-01 · **Phase:** 2, full loop · **Branch:** `feat/session-probe`, engine `fix/first-play-session` (PR #6)
 
 ## Now
-Second play session: sound and readable text are confirmed on the console, and menus feel better. Going
-out of a house left the map black and going back in ended the game: the 8 and 16 MB tilesets did not fit
-in memory. `check doors` reproduced it in the emulator. Fixed there, and on the SD card:
-- Bitmaps of the same large image share it, and the last map's tileset is freed before the next loads.
-- Small images are kept in linear memory, which has room. A failed load frees memory and tries again.
+Third play session: saving and the door fix are confirmed on the console. Grass stutters less. The bag
+opened in battle had no background. `check battle` reproduced the same picture in the emulator: free
+texture memory was in pieces too small for a 1 MB image. Fixed there, and on the SD card:
+- When a texture does not fit, the engine moves the others together and tries again.
+- Textures that got no memory are not reused, and the engine log of the previous run is kept.
 
 ## Next
-1. The owner plays again. Not confirmed on the console yet: the door fix, saving, and stutter on grass,
-   ledges and in battle.
-2. `scripts/px logs`, then record the results. Merge engine PR #6, bump the submodule, merge this branch.
-3. 33 music files of Essentials are MIDI, which the engine cannot play: render them to Ogg in the converter.
-4. Seen in the log, cause unknown: about 200 ms per message, and 500 ms garbage collections. Phase 3, with
-   native sprite updates and map changes (2 to 3 s in the emulator).
+1. The owner opens the bag in battle again. Then merge engine PR #6, bump the submodule, merge this branch.
+2. 33 music files of Essentials are MIDI, which the engine cannot play. The converter will render them to
+   Ogg for any game, in the converted copy only. It needs a soundfont with a license that allows it.
+3. Phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), mostly image loading (battle start 3.4 s),
+   then 500 ms garbage collections, about 200 ms per message (cause unknown) and native sprite updates.
 
 ## Known facts
 - Test console: New 2DS XL, always the same one. ftpd is installed.
@@ -32,4 +31,4 @@ in memory. `check doors` reproduced it in the emulator. Fixed there, and on the 
   A fresh kit has no compiled data (`Data/*.dat`), and the converter refuses it with an explanation.
 
 ## Waiting for the owner
-The third play session.
+The bag in battle, on the console.

@@ -69,6 +69,8 @@ check_map() { essentials map realmap map_probe; }
 check_session() { essentials session session map_probe session_probe; }
 # In and out of a house: the largest images of the game must fit in memory.
 check_doors() { essentials doors doors door_probe; }
+# A wild battle and its bag: the most textures at once.
+check_battle() { essentials battle battle battle_probe; }
 
 if [ "${1:-}" = --one ]; then
   start=$SECONDS log="$OUT/logs/check-$2.log"
@@ -84,6 +86,6 @@ if [ "${1:-}" = --body ]; then "check_$2"; exit; fi
 [ $# -gt 0 ] || set -- all
 [ "$*" != all ] || set -- hello engine render title tile converter
 for c in "$@"; do
-  case "$c" in hello|engine|render|title|tile|converter|map|session|doors) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
+  case "$c" in hello|engine|render|title|tile|converter|map|session|doors|battle) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
 done
 printf '%s\n' "$@" | xargs -P "${PX_CHECKS:-3}" -I{} bash "$0" --one {}

@@ -197,6 +197,9 @@ until [ -s "$SDMC/$RESULT" ]; do
   sleep 1
 done
 screenshot # right away: the app exits a few seconds after reporting
+# what the engine reported, and pictures the probe saved
+grep -E "^(gl3ds|loading|audio): |rror" "$SDMC/portal-xp/mkxp-stderr.txt" 2>/dev/null | sort | uniq -c | head -20 || true
+[ -z "$SHOT" ] || for png in "$SDMC"/portal-xp/test/*.png; do [ -f "$png" ] && cp "$png" "$(dirname "$SHOT")/"; done || true
 sleep 1    # let the app finish writing
 echo "azahar-smoke.sh: result ($RESULT):"
 sed 's/^/  /' "$SDMC/$RESULT"

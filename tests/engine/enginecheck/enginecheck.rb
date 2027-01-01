@@ -135,6 +135,19 @@ begin
   three.dispose
   check.call('shared_large_images', colors == [[0, 0, 255], [0, 255, 0], [255, 0, 0]] && after == 255,
              "#{colors.inspect} #{after}")
+  # fragmented texture memory: with every second small bitmap gone there is room for a large one only
+  # after moving the others, which must keep their pixels
+  free = -> { PortalXPProfile.read['linear_free_kb'] }
+  small = []
+  small << Bitmap.new(128, 128).tap { |bmp| bmp.fill_rect(0, 0, 128, 128, Color.new(small.size % 200 + 20, 0, 0)) } while free.call > 1024 && small.size < 1000
+  small.each_with_index { |bmp, i| bmp.dispose if i.odd? }
+  Graphics.update
+  large = Array.new(2) { Bitmap.new(1024, 1000) }
+  large.each { |bmp| bmp.fill_rect(0, 0, 1024, 1000, red) }
+  filled = large.all? { |bmp| bmp.get_pixel(1000, 900).red.round == 255 }
+  kept = small.each_with_index.all? { |bmp, i| i.odd? || (bmp.get_pixel(64, 64).red - (i % 200 + 20)).abs < 2 }
+  check.call('fragmented_memory', filled && kept, "#{small.size} bitmaps, filled #{filled}, kept #{kept}")
+  (small + large).each { |bmp| bmp.dispose unless bmp.disposed? }
   f0 = Graphics.frame_count
   t0 = Time.now
   30.times { Graphics.update; Input.update }

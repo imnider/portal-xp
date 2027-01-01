@@ -36,3 +36,16 @@ on its own.
 3. Native sprite updates, then whatever the profile shows next.
 4. Garbage collection and loading spikes.
 
+## Slow moments in normal play, 2027-01-01
+Third play session of Essentials v21.1 on the New 2DS XL, recorded by `tests/probes/session_probe.rb`
+(portal-xp cf0ef92, engine 28e5d624). One frame each; the starting point for phase 3.
+
+| Moment | Time | Of which images | Of which garbage collection |
+|---|---|---|---|
+| A wild battle starts, longest frame | 3.4 to 3.5 s | 2.3 to 2.4 s | 0.54 s |
+| Same, just before it | 0.49 s | 0 | 0 |
+| The Pokémon leaves the ball | 0.58 to 0.64 s | 0.44 to 0.49 s | 0 |
+| Back to the map after a battle | 0.7 to 1.4 s | 0.6 to 1.3 s | 0 |
+| The bag opens in battle | 1.3 to 1.8 s | 0.7 to 1.2 s | 0.01 s |
+| First grass animation / later ones | 0.13 to 0.24 s / 0.006 s | most / 0 | 0 |
+| Saving | 1.1 to 1.6 s | | |
