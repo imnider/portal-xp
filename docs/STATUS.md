@@ -4,22 +4,27 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 2, full loop · **Branch:** `feat/session-probe`
+**Updated:** 2027-01-01 · **Phase:** 2, full loop · **Branch:** `feat/session-probe`, engine `fix/first-play-session`
 
 ## Now
-The engine also starts over Wi-Fi (clean exit). `tests/probes/session_probe.rb` records performance during
-normal play, and the SD card has a package with it: the owner plays from the title screen.
+First play session: new game, dialogue, menu and a battle work. Its problems, and the fixes that are on
+the SD card but not yet confirmed there:
 
-Found so far:
-- The owner feels stutter when walking on grass and after ledge jumps. In the emulator every grass
-  rustle freezes the game for about 0.3 s: Essentials frees the animation image each time and loads
-  it again. Dust uses the same image. To confirm on the console. Preferred fix: keep it in the engine.
-- In the emulator one garbage collection on Route 5 took about 450 ms.
+| Problem | Cause | Fix |
+|---|---|---|
+| Unreadable text | Font height, and rows dropped when shrinking | Upstream's branches, `bitmapSmoothScalingDown` |
+| Stutter on grass, ledges, new areas; slow menus | Directory listed for every image, repeated file checks, images loaded again | Listings and images kept in memory |
+| Save missing | Suspected: double slash in the path | `sdmc:/portal-xp/saves/<game>` |
+| No sound | The audio module was empty | Upstream's audio branch (Ogg and WAV) |
+
+In the emulator a grass rustle went from 275 to 17 ms after the first two.
 
 ## Next
-1. The owner plays: new game, dialogue, menu, battle, save, load. Audio has not been tried either.
-2. `scripts/px logs`, then record failures, FPS and memory from `session-log.txt`.
-3. Merge this branch. Speed work (native sprite updates first) is phase 3.
+1. The owner plays again: text, sound, save and load, grass, menus, Pokémon leaving the ball.
+2. `scripts/px logs`. Slow loads are also in `mkxp-stderr.txt`. Record the results.
+3. Engine PR, bump the submodule, merge this branch.
+4. 33 music files of Essentials are MIDI, which the engine cannot play: render them to Ogg in the converter.
+5. Garbage collection pauses (450 ms in the emulator) and native sprite updates are phase 3.
 
 ## Known facts
 - Test console: New 2DS XL, always the same one. ftpd is installed.
@@ -32,4 +37,4 @@ Found so far:
   A fresh kit has no compiled data (`Data/*.dat`), and the converter refuses it with an explanation.
 
 ## Waiting for the owner
-The first play session.
+The second play session.

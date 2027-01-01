@@ -190,11 +190,12 @@ module PortalXPMapProbe
 
     def done? = @done
 
-    # For the session probe's check: the walk never steps on grass, so show its animation three times.
+    # For the session probe's check: the walk never steps on grass, so show its animation eight times.
     def rustle(scene)
       @rustle = (@rustle || 0) + 1
-      return if @rustle > 180 || @rustle % 60 != 0
+      return if @rustle > 160 || @rustle % 20 != 0
 
+      Game.save if @rustle == 20 # its time or error is in the session log
       scene.spriteset.addUserAnimation(Settings::GRASS_ANIMATION_ID, $game_player.x, $game_player.y, true, 1)
     end
   end

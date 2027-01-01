@@ -7,7 +7,8 @@
 #   garbage collection. Animation time includes the images it loads.
 # - map animations: time to start each one, in order
 # - walking: real time per tile against the time the game intends
-# The last seconds before the app is closed are lost. Writing takes a moment, so the frame after it is
+# - every save: time, size, or the error the game hides
+# The previous sessions stay in the file. The last seconds before the app is closed are lost. Writing takes a moment, so the frame after it is
 # not counted.
 # For the emulator check, session.txt reports PASS once every kind of data has been recorded.
 module PortalXPSession
@@ -105,12 +106,16 @@ module PortalXPSession
         lines << format('  walking %d tiles: %.3f s per tile, intended %.3f', t.size, t.sum / t.size, intended)
       end
       lines << "  animations started, ms: #{@animations.first(30).join(', ')}" unless @animations.empty?
-      File.open(LOG, 'a') { |f| f.puts(lines, @slow) }
+      write(lines + @slow)
       pass(lines + @slow) if %i[image animation step].all? { |k| @totals[k].positive? }
       @frames.clear
       @steps.clear
       @animations.clear
       @slow.clear
+    end
+
+    def write(lines)
+      File.open(LOG, 'a') { |f| f.puts(lines) }
     end
 
     def pass(lines)
@@ -143,6 +148,18 @@ module PortalXPSession
     end
   end
 
+  module SaveHook
+    def save_to_file(path)
+      a = System.uptime
+      result = super
+      PortalXPSession.write(format('  save %s: %d bytes, %.0f ms', path, File.size(path), (System.uptime - a) * 1000))
+      result
+    rescue StandardError => e
+      PortalXPSession.write("  save #{path} FAILED: #{e.class}: #{e.message}")
+      raise
+    end
+  end
+
   module PlayerHook
     def update(*args)
       from = [@x, @y]
@@ -159,11 +176,12 @@ module PortalXPSession
     TRACE.disable
     Graphics.singleton_class.prepend(GraphicsHook)
     Bitmap.singleton_class.prepend(BitmapHook)
+    SaveData.singleton_class.prepend(SaveHook)
     Spriteset_Map.prepend(SpritesetHook)
     Game_Player.prepend(PlayerHook)
   end
 end
 
 Dir.mkdir('sdmc:/portal-xp/test') unless Dir.exist?('sdmc:/portal-xp/test')
-File.write(PortalXPSession::LOG, "session probe loaded\n")
+File.open(PortalXPSession::LOG, 'a') { |f| f.puts('', "==== session started #{Time.now}") }
 PortalXPSession::TRACE.enable

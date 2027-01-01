@@ -97,7 +97,28 @@ begin
   check.call('play_movie', movie.nil?, movie || 'returned')
   check.call('controller_name', Input::Controller.name == 'Nintendo 3DS', Input::Controller.name.inspect)
   dd = System.data_directory
-  check.call('data_directory', dd.end_with?('/'), dd)
+  check.call('data_directory', dd == 'sdmc:/portal-xp/saves/game' && File.directory?(dd), dd)
+  # games save with System.data_directory + "/Game.rxdata"
+  save = "#{dd}/Game.rxdata"
+  File.open(save, 'wb') { |f| Marshal.dump({ gold: 42 }, f) }
+  check.call('save_and_load', File.open(save, 'rb') { |f| Marshal.load(f) } == { gold: 42 }, save)
+  # Bitmap.new finds files without extension and without case, also ones written after the engine
+  # listed the directory, and raises for missing ones
+  Dir.mkdir('Pics') unless Dir.exist?('Pics')
+  pic = Bitmap.new(8, 4)
+  pic.to_file('Pics/First one.png')
+  first = Bitmap.new('Pics/first ONE')
+  Bitmap.new(16, 4).to_file('Pics/Second.v2.png')
+  second = Bitmap.new('Pics/second.V2')
+  exact = Bitmap.new('Pics/Second.v2.png')
+  missing = begin
+    Bitmap.new('Pics/First')
+    'found'
+  rescue SystemCallError, StandardError => e
+    e.class.name
+  end
+  check.call('find_files', [first.width, second.width, exact.width] == [8, 16, 16] && missing != 'found',
+             "#{first.width} #{second.width} #{exact.width} #{missing}")
   f0 = Graphics.frame_count
   t0 = Time.now
   30.times { Graphics.update; Input.update }
