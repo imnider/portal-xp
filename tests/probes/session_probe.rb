@@ -8,6 +8,7 @@
 # - map animations: time to start each one, in order
 # - walking: real time per tile against the time the game intends
 # - every save: time, size, or the error the game hides
+# - memory: main (heap), and what textures use and leave free
 # The previous sessions stay in the file. The last seconds before the app is closed are lost. Writing takes a moment, so the frame after it is
 # not counted.
 # For the emulator check, session.txt reports PASS once every kind of data has been recorded.
@@ -97,6 +98,8 @@ module PortalXPSession
     def flush(now)
       lines = [format('%8.2f s  totals: images %d, animations %d, live objects %d', now, @totals[:image],
                       @totals[:animation], GC.stat(:heap_live_slots))]
+      prof = PortalXPProfile.read
+      lines << format('  memory: heap used %d KiB, free %d | linear free %d | textures %d, VRAM %d', *%w[heap_used_kb heap_free_kb linear_free_kb tex_linear_kb tex_vram_kb].map { |k| prof[k] })
       @frames.each do |s, t|
         t = t.sort
         lines << format('  %-7s %5d frames %5.1f fps | p95 %.1f ms, worst %.1f ms', s, t.size,

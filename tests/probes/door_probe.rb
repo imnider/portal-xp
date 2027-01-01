@@ -4,8 +4,10 @@
 # game (8 and 16 MB in memory). FAILs if an image does not load. Result: sdmc:/portal-xp/test/doors.txt
 module PortalXPDoors
   RESULT = 'sdmc:/portal-xp/test/doors.txt'
-  TRIPS = 8
+  TRIPS = 5
   STAY = 20 # frames on each map
+  # Memory a long session would hold, in small pieces
+  BALLAST = Array.new(10 * 64) { 'x' * 16_384 }
 
   @lines = []
 

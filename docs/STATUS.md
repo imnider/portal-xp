@@ -7,18 +7,20 @@ numbers in [PERFORMANCE.md](PERFORMANCE.md).
 **Updated:** 2027-01-01 · **Phase:** 2, full loop · **Branch:** `feat/session-probe`, engine `fix/first-play-session` (PR #6)
 
 ## Now
-Third play session: saving and the door fix are confirmed on the console. Grass stutters less. The bag
-opened in battle had no background. `check battle` reproduced the same picture in the emulator: free
-texture memory was in pieces too small for a 1 MB image. Fixed there, and on the SD card:
-- When a texture does not fit, the engine moves the others together and tries again.
-- Textures that got no memory are not reused, and the engine log of the previous run is kept.
+Fourth play session: the bag was right in two battles, but after the lab the map outside was black and
+then the bag too. The 16 MB tileset no longer fit in memory. `check doors`, now with 10 MB taken away,
+fails the same way on that version. Fixed in the engine for any game, and on the SD card:
+- Images over 1024 px are packed while they load: a quarter of the memory, same colors, small blocks.
+- Textures get 44 MB instead of 32.
 
 ## Next
-1. The owner opens the bag in battle again. Then merge engine PR #6, bump the submodule, merge this branch.
+1. The owner repeats the route: lab, outside, battle, bag. Then merge engine PR #6, bump the submodule,
+   merge this branch. `session-log.txt` now records memory too.
 2. 33 music files of Essentials are MIDI, which the engine cannot play. The converter will render them to
    Ogg for any game, in the converted copy only. It needs a soundfont with a license that allows it.
 3. Phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), mostly image loading (battle start 3.4 s),
    then 500 ms garbage collections, about 200 ms per message (cause unknown) and native sprite updates.
+4. Not tried with any game but Essentials v21.1 yet. The map patch in `converter/patches/` is for v21.
 
 ## Known facts
 - Test console: New 2DS XL, always the same one. ftpd is installed.
@@ -31,4 +33,4 @@ texture memory was in pieces too small for a 1 MB image. Fixed there, and on the
   A fresh kit has no compiled data (`Data/*.dat`), and the converter refuses it with an explanation.
 
 ## Waiting for the owner
-The bag in battle, on the console.
+The fifth play session: lab, outside, battle, bag.

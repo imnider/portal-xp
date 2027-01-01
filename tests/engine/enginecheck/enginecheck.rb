@@ -135,6 +135,29 @@ begin
   three.dispose
   check.call('shared_large_images', colors == [[0, 0, 255], [0, 255, 0], [255, 0, 0]] && after == 255,
              "#{colors.inspect} #{after}")
+  # tall images are packed by rows of 32 pixels: with few and with many colors, and with a last row that
+  # is not complete, every pixel must come back, also through blt and raw_data
+  tall = Bitmap.new(64, 1100)
+  color_at = ->(x, y) { y < 64 ? [x * 4, y * 4, (x * y) % 256, 255 - (x + y)] : [x / 8 * 30, y % 7 * 30, 90, y.odd? ? 255 : 128] }
+  raw = (0...1100).flat_map { |y| (0...64).flat_map { |x| color_at.call(x, y) } }.pack('C*')
+  tall.raw_data = raw
+  tall.to_file('Pics/packed.png')
+  tall.dispose
+  packed = Bitmap.new('Pics/packed')
+  same_raw = packed.raw_data == raw
+  spots = [[0, 0], [63, 63], [5, 40], [63, 64], [10, 1099], [33, 777]]
+  same_pixels = spots.all? { |x, y| c = packed.get_pixel(x, y); [c.red, c.green, c.blue, c.alpha].map(&:round) == color_at.call(x, y) }
+  part = Bitmap.new(40, 60)
+  part.blt(0, 0, packed, Rect.new(10, 1041, 40, 59))
+  c = part.get_pixel(23, 58)
+  same_blt = [c.red, c.green, c.blue, c.alpha].map(&:round) == color_at.call(33, 1099)
+  copy = packed.clone
+  packed.dispose
+  c = copy.get_pixel(5, 40)
+  same_clone = [c.red, c.green].map(&:round) == color_at.call(5, 40)[0, 2]
+  [copy, part].each(&:dispose)
+  check.call('packed_images', same_raw && same_pixels && same_blt && same_clone,
+             "raw #{same_raw}, pixels #{same_pixels}, blt #{same_blt}, clone #{same_clone}")
   # fragmented texture memory: with every second small bitmap gone there is room for a large one only
   # after moving the others, which must keep their pixels
   free = -> { PortalXPProfile.read['linear_free_kb'] }

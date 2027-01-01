@@ -11,7 +11,7 @@ module PortalXPBattle
   @bags = 0
   # The bag is checked in three battles; in the last one with this much texture memory taken away
   BATTLES = 3
-  BALLAST = Array.new(ENV.fetch('BALLAST', '6').to_i)
+  BALLAST = Array.new(ENV.fetch('BALLAST', '12').to_i)
 
   class << self
     attr_reader :done

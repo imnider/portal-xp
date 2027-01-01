@@ -176,14 +176,14 @@ begin
   r.tone = Tone.new(0, 0, 0)
   r.update([map], 0, 0, false, 0.0)
 
-  # the tileset bitmap is read in place: disposing it while in use makes tiles not yet in the
-  # atlas draw blank (no read of freed memory); tiles already uploaded stay
+  # the renderer shares the pixels of the tileset bitmap: after disposing it while in use, tiles that
+  # were never drawn before still come out right
   ts.dispose
   data[14, 8, 0] = TS + 200 # never drawn before
   r.update([map], 0, 0, false, 0.0)
   snap.call do |px|
     c = px.call(14 * 32 + 16, 8 * 32 + 16)
-    check.call('disposed_source_blank', near.call(c, [0, 0, 0]), c.inspect)
+    check.call('disposed_source_new_tile', near.call(c, tile_color.call(200)), c.inspect)
     c = px.call(1 * 32 + 16, 1 * 32 + 16)
     check.call('disposed_source_uploaded_tiles', near.call(c, tile_color.call(n_at.call(1, 1))), c.inspect)
   end
