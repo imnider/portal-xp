@@ -4,25 +4,22 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/faster-loading`, engine `dev`
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/file-cache`, engine `perf/file-cache`
 
 ## Now
-Phase 2 is done. Goal of phase 3: no visible stutter. Twelfth play session (6 minutes, no crash): leaving a house
-again fell from 1.4 to 0.5 s and a second battle starts in half the time. The owner still notices stutter when
-walking and the first time on grass. Causes, from the log:
-- **Opening a file takes 20 ms on the console**, 7 s in the session, more than decoding. New characters,
-  doors, grass and menus all pay it. `apps/sdbench` measures it in detail.
-- 450 ms on each map change without images, and 60 to 110 ms when new events appear: not looked into yet.
+Phase 2 is done. Goal of phase 3: no visible stutter. Fourteenth play session, no crash. The file cache works on the
+console: opening files fell from 3.3 to 0.3 s and the first battle starts in 0.56 s instead of 0.99. What is left:
+- **The game's own code**: 450 ms on each change to the town, 60 to 80 ms when new events appear, 100 to 200 in menus.
+  Being looked into with a method timer in the emulator.
+- Decoding images the first time in a session: 8 ms on average, 300 for the largest tileset.
+- While walking the map runs at 45 to 53 FPS, not 60.
 
 ## Next
-1. Result of `sdbench` from the console. Idea to confirm with it: copy each small file, the first time it is
-   used, into one cache file that stays open, written in the background. Nothing for the player to do.
-2. Ruby time on map changes and when events appear.
-3. Keep small images that are used often (grass, the player) when a battle needs memory: loaded 3 times.
-4. First load of an image: decode on the spare core, or ahead of time.
-5. Text of windows: the level up window still lays out and draws its text about four times.
-6. The rest of phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), saving, then native sprite updates.
-7. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
+1. Ruby time on map changes and when events appear.
+2. First load of an image: decode on the spare core, or ahead of time.
+3. Text of windows: the level up window still lays out and draws its text about four times.
+4. Native sprite updates, for a stable 60 FPS on the map. Saving (950 ms). See [PERFORMANCE.md](PERFORMANCE.md).
+5. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
 
 ## Known facts
 - Pokémon Añil 4.14 is in `games/` on the owner's PC for phase 4: 26,571 files, its own sound bank, 44 MP3,
@@ -42,4 +39,4 @@ walking and the first time on grass. Causes, from the log:
   a free one for the app is still to be chosen.
 
 ## Waiting for the owner
-Open the app `sdbench` once (about a minute), then ftpd.
+Nothing.

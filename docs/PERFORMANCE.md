@@ -92,8 +92,38 @@ engine). Slow frames added up: images 13.3 s (19.2 before), the rest 15.0.
 | First step on grass | not compared | 0.10 s, of which images 0.07 |
 
 345 images decoded: **opening the files 7.0 s (20 ms each)**, decoding 2.9, textures 0.9, uploading 0.6, asking for
-memory 0.6, packing 0.6, closing 0.6, reading 0.3, keeping 0.3. Opening also counts sounds. `apps/sdbench` measures
-why; no console result yet.
+memory 0.6, packing 0.6, closing 0.6, reading 0.3, keeping 0.3. Opening also counts sounds. `apps/sdbench` measured why:
+
+**The console opens a file by going through its folder from the start** (`sdbench`, 2027-01-01, same console and
+card, portal-xp 0de1b3a). Averages of 16 files per folder:
+
+| Folder of Essentials v21.1 | Files | Opening one | Opening it again |
+|---|---|---|---|
+| `Graphics/Autotiles` | 40 | 3.9 ms | 3.9 ms |
+| `Graphics/Animations` | 101 | 19.9 ms | 10.5 ms |
+| `Graphics/Characters` | 211 | 32.7 ms | 27.8 ms |
+| `Graphics/Pokemon/Icons` | 714 | 70.0 ms | 68.4 ms |
+| `Graphics/Pokemon/Front` | 834 | 83.7 ms | 81.8 ms |
+
+- A name that does not exist takes twice as long. Going around the C library changes nothing.
+- A part of a file that is already open: 5.2 ms for 2 KB, 8.5 ms for 32 KB, at any place. Closing: 0.6 ms.
+- Another thread that opens files at the same time makes those reads take 41 to 139 ms. One that writes, 18 ms.
+
+So small files are copied into one file that stays open (`engine/3ds/platform/filecache.h`), written by a thread
+while the game reads nothing. Two sessions of about 2.5 minutes with a similar route, one after the other (thirteenth and
+fourteenth, 2027-01-01, same console, session recorder on; portal-xp `feat/file-cache`, engine f6aa7b3a):
+
+| | Filling the cache | With the cache |
+|---|---|---|
+| Opening files | 3.3 s | 0.3 s |
+| Files from the cache / images decoded | 7 / 157 | 196 / 171 |
+| First battle starts, longest frame | 0.99 s | 0.56 s |
+| Berry trees appear | 0.45 s | 0.15 s |
+| First step on grass | 0.10 s, images 0.07 | 0.10 s, images 0.06 |
+| Entering the town again | 0.51 s | 0.51 s, of which images 0.05 |
+| Slow frames on the map: images / the rest | 2.6 / 3.6 s | 2.2 / 4.0 s |
+
+Decoding (8 ms per image) and the game's own code are the largest costs left.
 
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.

@@ -52,6 +52,13 @@ check_converter() {
     --id portal-xp-convert-test --patch-set tests/converter/patches --clean
   smoke converter "$ENGINE" convert --sd-dir "$OUT/convert/sd/portal-xp=portal-xp"
 }
+# File cache: written, cut in the middle and damaged, on the PC with memory checks.
+check_filecache() {
+  local a="$OUT/filecache" m=engine/3ds/platform
+  mkdir -p "$a"
+  g++ -std=c++14 -O1 -g -Wall -Wextra -fsanitize=address,undefined -I"$m" tests/filecache/filecache_test.cpp "$m/filecache.cpp" -lz -o "$a/test"
+  "$a/test" "$a"
+}
 # PNG reader: every kind of file and damaged ones, on the PC with memory checks.
 check_png() {
   local a="$OUT/png" m=engine/3ds/display
@@ -105,8 +112,8 @@ fi
 if [ "${1:-}" = --body ]; then "check_$2"; exit; fi
 
 [ $# -gt 0 ] || set -- all
-[ "$*" != all ] || set -- hello engine render title tile converter midi png
+[ "$*" != all ] || set -- hello engine render title tile converter midi png filecache
 for c in "$@"; do
-  case "$c" in hello|engine|render|title|tile|converter|midi|png|map|session|doors|battle|leak|grass|attack) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
+  case "$c" in hello|engine|render|title|tile|converter|midi|png|filecache|map|session|doors|battle|leak|grass|attack) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
 done
 printf '%s\n' "$@" | xargs -P "${PX_CHECKS:-3}" -I{} bash "$0" --one {}
