@@ -4,8 +4,8 @@ One phase at a time. Each ends when its exit criterion is met on a real New 3DS.
 
 | Phase | Work | Exit criterion |
 |---|---|---|
-| **0. Environment** (current) | Repository, image, build, emulator checks, console deployment | `hello.3dsx` reports PASS on the console |
-| 1. First map | Converter, Essentials v21.1 demo, baseline measurements | Walk on a map on the console |
+| 0. Environment (done 2026-12-31) | Repository, image, build, emulator checks, console deployment | `hello.3dsx` reports PASS on the console |
+| **1. First map** (next) | Converter, Essentials v21.1 demo, baseline measurements | Walk on a map on the console |
 | 2. Full loop | New game, dialogue, menu, battle, save, audio; record failures, FPS and memory | Every item tried and recorded |
 | 3. Stability, then speed | Fix blockers, then memory and stutter; stable 40 FPS, then 60 FPS | Demo loop playable; 60 FPS on the overworld |
 | 4. Pokémon Añil 4.x | Without online features | Reaches the title screen, then playable |
@@ -16,5 +16,5 @@ One phase at a time. Each ends when its exit criterion is met on a real New 3DS.
 - [x] Development image builds
 - [x] Engine and test app build
 - [x] Emulator checks pass
-- [ ] CI passes
-- [ ] `hello.3dsx` reports PASS on the console
+- [x] CI passes
+- [x] `hello.3dsx` reports PASS on the console (2026-12-31, sent over Wi-Fi, clean exit)

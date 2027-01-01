@@ -3,7 +3,7 @@
 A game launcher and engine for playing Pokémon fan games made with RPG Maker XP and Pokémon
 Essentials on the New Nintendo 3DS. Each game is a folder on the SD card.
 
-**Status:** phase 0, setting up the environment. Nothing is playable yet. See
+**Status:** phase 0 (environment) is done; phase 1, the first map, is next. Nothing is playable yet. See
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Goals
