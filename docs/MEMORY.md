@@ -25,6 +25,7 @@ lost 2 MB at a time on the map: see [Images that Essentials never frees](#images
 | Bounded tile atlas (`tilerenderer.cpp`) | Map tiles not seen for 120 updates give their place away. Before, a page of 4 MB was added for every 1,024 different tiles and never given back while the tileset was in use. | 2,710 tiles in 2 pages |
 | Image cache (`bitmap.cpp`) | Up to 12 MB of recently loaded images, packed, up to 6 MB each: in linear memory while 10 MB stay free for textures, else in the heap while it has 10 MB. The oldest go one by one when a texture needs the room, later if they were asked for again before. Writing an image file forgets only that image. | Second battle: its 28 images take 117 ms, not 1870 (emulator). Tilesets stay when entering a house |
 | Files being copied to the cache (`filecache.cpp`) | Up to 1.5 MB in the heap, for a second or two. Beyond that they are not copied. | |
+| Map files (`filesystem-binding.cpp`) | Contents of the last map files, up to 1 MB, as they are on the card. | |
 | Drawn texts (`TextCache`, `bitmap.cpp`) | Up to 1 MB of texts of up to 256 px as textures. | Drawing a letter again: 0.45 ms to 0.20 (emulator) |
 | Nothing black for reuse (`texpool.cpp`) | A texture that got no memory is not kept for the next bitmap. | |
 

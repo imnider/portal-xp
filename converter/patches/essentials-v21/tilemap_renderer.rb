@@ -155,11 +155,15 @@ module PortalXP
         tags = map.terrain_tags
         n = [prio ? prio.xsize : 0, tags ? tags.xsize : 0].max
         t = Table.new(n)
+        # thousands of tiles share a few terrain tags, and looking one up is slow
+        bits = Hash.new do |h, number|
+          tag = GameData::TerrainTag.try_get(number)
+          h[number] = (tag&.shows_reflections ? 8 : 0) | (tag&.bridge ? 16 : 0)
+        end
         n.times do |id|
           p = (prio && prio[id]) || 0
-          tag = GameData::TerrainTag.try_get((tags && tags[id]) || 0)
           p = 0 if p < 0 || p > 7 # out-of-range priorities count as 0
-          t[id] = p | (tag&.shows_reflections ? 8 : 0) | (tag&.bridge ? 16 : 0)
+          t[id] = p | bits[(tags && tags[id]) || 0]
         end
         t
       end
