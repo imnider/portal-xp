@@ -6,7 +6,7 @@ and works for any game, except where it says otherwise. Code: `engine/3ds/displa
 ## What there is
 | Memory | Size | Holds |
 |---|---|---|
-| Heap | 75 MB | Ruby and the game's data, images over 1024 px, recently loaded images, textures put away |
+| Heap | 75 MB | Ruby and the game's data, images over 1024 px or over 512 px both ways, recently loaded images, textures put away |
 | Linear memory | 40 MB | Textures, vertices, decoded sounds |
 | VRAM | 6 MB | The screens, and bitmaps the game draws on |
 
@@ -17,7 +17,7 @@ lost 2 MB at a time on the map: see [Images that Essentials never frees](#images
 ## Techniques
 | Technique | What it does | Result |
 |---|---|---|
-| Packed images (`packedimage.h`) | Every PNG is packed while it is read, 32 rows at a time: one byte per pixel and a palette for those rows. Same colors; rows with over 256 colors stay as they are. Images over 1024 px (tilesets) cannot be textures and stay like this; smaller ones go straight to their texture, 32 rows at a time, and are packed only for the image cache. | `Outside` tileset: 16 MB to about 4. An attack animation of 960x1000 with many colors loads with 3 MB of heap in pieces of 64 KB |
+| Packed images (`packedimage.h`) | Every PNG is packed while it is read, 32 rows at a time: one byte per pixel and a palette for those rows. Same colors; rows with over 256 colors stay as they are. Images over 1024 px (tilesets), or over 512 px both ways (attacks), cannot be textures that the game draws into and stay like this; smaller ones go straight to their texture, 32 rows at a time, and are packed only for the image cache. | `Outside` tileset: 16 MB to about 4. An attack animation of 960x1000 with many colors loads with 3 MB of heap in pieces of 64 KB |
 | Shared images (`bitmap.cpp`) | Bitmaps of the same packed file share it until one changes. | A door loads each tileset once, not three times |
 | Linear memory of 40 MB (`main3ds.cpp`) | libctru's default is 32. The heap gets the rest. | |
 | Putting textures away (`storeUnused` in `gl3ds.cpp`) | When a texture does not fit, those unused for the longest time are packed into the heap. They come back when something draws or reads them. 6 MB of heap stay free for the game. | 60 MB of bitmaps work in 40 MB. In a battle, 8 textures of 8 MB took 1.5 MB |
@@ -47,6 +47,12 @@ For any image of any size:
   there. Every strip uses the other memory if the first has no room.
 - **Drawing** (`BitmapPrivate::Part`): a sprite shows a texture of the size of its `src_rect`, shared by
   all sprites that show the same part. 4 MB of recent parts are kept.
+- **Images that cannot be drawn into** (`gl3dsCanDrawInto`): the GPU draws only into VRAM, which is two banks of
+  3 MB. A texture of 1024x1024 takes 4 MB, so copying, recoloring or drawing into a bitmap over 512 px in both
+  directions did nothing. Attacks with a recolored sheet were invisible: 62 images of Essentials and 168 of Añil have
+  sheets of that size. Such bitmaps now stay in main memory like those over 1024 px. Sprites take a texture for
+  the cell they show, planes and transitions one for the whole image. Dragon Breath needs 0.3 MB of textures
+  instead of 10.
 - **No room anywhere** (`PackedImage::allowGaps`): after freeing caches and collecting garbage, strips that
   do not fit are transparent and `mkxp-stderr.txt` says so. The game goes on.
 

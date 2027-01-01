@@ -313,6 +313,66 @@ begin
   hues = [rgb.call(flat, 5, 5), rgb.call(flat, 5, 65), source, turned]
   check.call('hue_change', hues == [[50, 200, 50, 255], [90, 90, 90, 128], [200, 0, 0, 255], [0, 200, 0, 255]], hues.inspect)
   [flat, bmp].each(&:dispose)
+  # over 512x512 a texture cannot be drawn into: every change, copy and way to show such a bitmap
+  big = Bitmap.new(900, 800)
+  big.fill_rect(0, 0, 900, 800, Color.new(200, 50, 50))
+  stamp = Bitmap.new(20, 20)
+  stamp.fill_rect(0, 0, 20, 20, Color.new(0, 0, 250))
+  big.blt(600, 700, stamp, stamp.rect)
+  big.stretch_blt(Rect.new(700, 700, 40, 40), stamp, stamp.rect)
+  big.to_file('Pics/big.png')
+  file = Bitmap.new('Pics/big')
+  turned = file.dup
+  turned.hue_change(120)
+  copy = turned.dup
+  copy.fill_rect(0, 0, 50, 50, Color.new(1, 2, 3))
+  big.hue_change(120)
+  at = ->(b) { [[5, 5], [300, 300], [610, 710], [720, 720]].map { |x, y| rgb.call(b, x, y)[0, 3] } }
+  drawn = [[200, 50, 50], [200, 50, 50], [0, 0, 250], [0, 0, 250]]
+  green = [[50, 200, 50], [50, 200, 50], [250, 0, 0], [250, 0, 0]]
+  got = [file, big, turned, copy].map(&at)
+  check.call('large_bitmap_changed', got == [drawn, green, green, [[1, 2, 3]] + green[1, 3]], got.inspect)
+  show = lambda do |x, y|
+    Graphics.update
+    snap = Graphics.snap_to_bitmap
+    c = rgb.call(snap, x, y)[0, 3]
+    snap.dispose
+    c
+  end
+  near = ->(a, b) { a.zip(b).all? { |i, j| (i - j).abs <= 1 } }
+  cell = Sprite.new
+  cell.z = 9999
+  cell.bitmap = turned
+  cell.src_rect.set(600, 700, 20, 20)
+  seen = [show.call(10, 10)]
+  cell.src_rect.set(0, 0, 900, 800)
+  seen << show.call(300, 300)
+  cell.dispose
+  plane = Plane.new
+  plane.z = 9999
+  plane.bitmap = turned
+  plane.ox = 595
+  plane.oy = 695
+  seen << show.call(10, 10) << show.call(200, 200)
+  turned.fill_rect(0, 0, 900, 800, Color.new(9, 99, 199))
+  seen << show.call(200, 200)
+  plane.dispose
+  wanted = [[250, 0, 0], [50, 200, 50], [250, 0, 0], [50, 200, 50], [9, 99, 199]]
+  check.call('large_bitmap_shown', seen.zip(wanted).all? { |a, b| near.call(a, b) }, seen.inspect)
+  blurred = Bitmap.new(1000, 1000)
+  blurred.fill_rect(0, 0, 1000, 1000, Color.new(0, 200, 0))
+  blurred.blur
+  check.call('large_bitmap_blur', near.call(rgb.call(blurred, 500, 500)[0, 3], [0, 200, 0]), rgb.call(blurred, 500, 500).inspect)
+  [big, stamp, file, turned, copy, blurred].each(&:dispose)
+  object = { a: [1.5, 'text', nil], 'b' => Array.new(5000) { |i| i.to_s } }
+  File.open('sdmc:/portal-xp/test/object.bin', 'wb') { |f| check.call('dump_returns_file', Marshal.dump(object, f).equal?(f)) ; Marshal.dump(7, f) }
+  back = File.open('sdmc:/portal-xp/test/object.bin', 'rb') { |f| [Marshal.load(f), Marshal.load(f)] }
+  too_deep = begin
+    Marshal.dump([[[1]]], 2)
+  rescue ArgumentError
+    :refused
+  end
+  check.call('dump_to_file', back == [object, 7] && Marshal.load(Marshal.dump(object)) == object && too_deep == :refused)
   check.call('image_with_fragmented_heap', loaded == true, "#{blocks.size} blocks, full at #{full['heap_used_kb']} + #{full['heap_free_kb']} of #{full['heap_total_kb']} KiB, #{room} free in pieces: #{loaded}")
   # fragmented texture memory: with every second small bitmap gone there is room for a large one only
   # after moving the others, which must keep their pixels
@@ -321,9 +381,9 @@ begin
   small << Bitmap.new(128, 128).tap { |bmp| bmp.fill_rect(0, 0, 128, 128, Color.new(small.size % 200 + 20, 0, 0)) } while free.call > 1024 && small.size < 1000
   small.each_with_index { |bmp, i| bmp.dispose if i.odd? }
   Graphics.update
-  large = Array.new(2) { Bitmap.new(1024, 1000) }
-  large.each { |bmp| bmp.fill_rect(0, 0, 1024, 1000, red) }
-  filled = large.all? { |bmp| bmp.get_pixel(1000, 900).red.round == 255 }
+  large = Array.new(4) { Bitmap.new(1024, 500) }
+  large.each { |bmp| bmp.fill_rect(0, 0, 1024, 500, red) }
+  filled = large.all? { |bmp| bmp.get_pixel(1000, 450).red.round == 255 }
   kept = small.each_with_index.all? { |bmp, i| i.odd? || (bmp.get_pixel(64, 64).red - (i % 200 + 20)).abs < 2 }
   check.call('fragmented_memory', filled && kept, "#{small.size} bitmaps, filled #{filled}, kept #{kept}")
   (small + large).each { |bmp| bmp.dispose unless bmp.disposed? }

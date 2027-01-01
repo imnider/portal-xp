@@ -125,5 +125,20 @@ fourteenth, 2027-01-01, same console, session recorder on; portal-xp `feat/file-
 
 Decoding (8 ms per image) and the game's own code are the largest costs left.
 
+**Changing maps, and attacks that could not be seen** (fifteenth session, 2027-01-01, same console, session recorder on,
+4.5 min; portal-xp 9afe8fc, engine 9e27c126). No crash.
+
+| | Before | Now |
+|---|---|---|
+| Returning to the town, longest frame | 0.51 s | 0.38 to 0.48 s, of which the game's code 0.33 to 0.38 |
+| Entering the Pokémon Center | not measured | 0.20 to 0.32 s |
+| First frame of an attack with a recolored sheet (`rockice`, `fire5`) | not measured | 0.45 to 0.60 s, images 0.12 to 0.26 |
+| Saving (140 KB) | 0.95 s | 1.78 s |
+| Party screen in battle | not measured | 0.44 to 0.48 s, images 0.27 |
+
+Those attacks made their sound but showed nothing: see "Images that cannot be drawn into" in [MEMORY.md](MEMORY.md).
+Copying and recoloring their sheet on the CPU was also most of the long frame. Fixed after this session, together with
+saving, which wrote the file in many small pieces. **Neither is measured on the console yet.**
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.
