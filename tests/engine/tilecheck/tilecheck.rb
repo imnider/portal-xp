@@ -176,6 +176,25 @@ begin
   r.tone = Tone.new(0, 0, 0)
   r.update([map], 0, 0, false, 0.0)
 
+  # a long walk shows more tiles than two atlas pages hold: tiles not seen for a while give their place
+  # away, and come out right when they are seen again
+  walk = Table.new(18, 16, 1)
+  handles = Array.new(10) { r.add_source(ts, 0, 0.25) }
+  visit = lambda do |h|
+    18.times { |x| 16.times { |y| walk[x, y, 0] = TS + 1 + (x + y * 18) % 271 } }
+    130.times { r.update([[walk, nil, 0, 0, h, [], [], []]], 0, 0, false, 0.0) }
+  end
+  handles.each { |h| visit.call(h) }
+  visit.call(handles[0])
+  snap.call do |px|
+    c = px.call(7 * 32 + 16, 9 * 32 + 16)
+    right = near.call(c, tile_color.call(1 + (7 + 9 * 18) % 271))
+    pages = PortalXPProfile.texture_sizes[/1024x1024 (\d+)/, 1].to_i
+    check.call('atlas_is_bounded', right && pages <= 2, "#{pages} pages, #{c.inspect}")
+  end
+  handles.each { |h| r.remove_source(h) }
+  r.update([map], 0, 0, false, 0.0)
+
   # the renderer shares the pixels of the tileset bitmap: after disposing it while in use, tiles that
   # were never drawn before still come out right
   ts.dispose

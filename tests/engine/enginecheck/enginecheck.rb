@@ -158,6 +158,41 @@ begin
   [copy, part].each(&:dispose)
   check.call('packed_images', same_raw && same_pixels && same_blt && same_clone,
              "raw #{same_raw}, pixels #{same_pixels}, blt #{same_blt}, clone #{same_clone}")
+  # more textures than linear memory holds (60 of 1 MB in 44): the ones not in use are put away, and every
+  # one must come back with its pixels, for reading and for drawing
+  many = Array.new(60) do |i|
+    bmp = Bitmap.new(512, 512)
+    bmp.fill_rect(0, 0, 512, 512, Color.new(i * 4, 0, 200))
+    bmp.fill_rect(i, i, 3, 3, Color.new(0, 250, i))
+    Graphics.update
+    bmp
+  end
+  near_all = ->(got, want) { got.zip(want).all? { |x, y| (x - y).abs < 4 } }
+  wrong = []
+  many.each_with_index do |bmp, i|
+    # through a small copy: get_pixel keeps a copy of the whole bitmap in the heap
+    part = Bitmap.new(8, 8)
+    part.blt(0, 0, bmp, Rect.new(i + 1, i + 1, 1, 1))
+    part.blt(4, 4, bmp, Rect.new(500, 500, 4, 4))
+    dot, rest = part.get_pixel(0, 0), part.get_pixel(5, 5)
+    part.dispose
+    got = [dot.green, dot.blue, rest.red, rest.blue].map(&:round)
+    wrong << "read #{i} #{got}" unless near_all.call(got, [250, i, i * 4, 200])
+  end
+  spr = Sprite.new
+  spr.z = 9999
+  [0, 31, 59, 1].each do |i|
+    spr.bitmap = many[i]
+    Graphics.update
+    shot = Graphics.snap_to_bitmap
+    shown = shot.get_pixel(200, 200)
+    shot.dispose
+    got = [shown.red, shown.blue].map(&:round)
+    wrong << "drawn #{i} #{got}" unless near_all.call(got, [i * 4, 200])
+  end
+  sizes = PortalXPProfile.texture_sizes
+  check.call('textures_put_away', wrong.empty? && sizes[/(\d+) so far/, 1].to_i > 0, "#{wrong.first(6).join(', ')} (#{wrong.size} wrong), #{sizes[0, 60]}")
+  [spr, *many].each(&:dispose)
   # fragmented texture memory: with every second small bitmap gone there is room for a large one only
   # after moving the others, which must keep their pixels
   free = -> { PortalXPProfile.read['linear_free_kb'] }

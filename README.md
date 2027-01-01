@@ -35,7 +35,7 @@ To contribute or test on a console, read [CONTRIBUTING.md](CONTRIBUTING.md).
 | `apps/` | Small test programs for the console |
 | `tests/` | Emulator checks, with synthetic content only |
 | `scripts/` | Task runner |
-| `docs/` | Roadmap, decisions, performance, toolchain, console guide |
+| `docs/` | Roadmap, decisions, performance, memory, toolchain, console guide |
 | `games/`, `dist/` | Local only, ignored by Git: your games and the build output |
 
 ## Games

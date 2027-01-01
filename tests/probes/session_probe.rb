@@ -9,6 +9,8 @@
 # - walking: real time per tile against the time the game intends
 # - every save: time, size, or the error the game hides
 # - memory: main (heap), and what textures use and leave free
+# - every LIVE_S seconds: the bitmaps not disposed, by file or size and by the code that made them, largest
+#   first. Going through them takes about 0.1 s.
 # The previous sessions stay in the file. The last seconds before the app is closed are lost. Writing takes a moment, so the frame after it is
 # not counted.
 # For the emulator check, session.txt reports PASS once every kind of data has been recorded.
@@ -17,6 +19,8 @@ module PortalXPSession
   RESULT = 'sdmc:/portal-xp/test/session.txt'
   SLOW_MS = 60
   FLUSH_S = 10
+  LIVE_S = 60
+  ORIGIN = ObjectSpace::WeakMap.new
 
   @frames = Hash.new { |h, k| h[k] = [] }
   @slow = []
@@ -95,11 +99,38 @@ module PortalXPSession
       @totals[:step] += 1
     end
 
+    def origin(bitmap, args)
+      return if bitmap.mega? || bitmap.width * bitmap.height < 8192
+
+      from = caller_locations(3, 9).reject { |l| l.label =~ /\A(new|initialize|block.*new.*)\z/ }.first(2)
+      what = args[0].is_a?(String) ? args[0].sub('Graphics/', '') : "#{bitmap.width}x#{bitmap.height}"
+      ORIGIN[bitmap] = "#{what} < #{from.map { |l| "#{File.basename(l.path)[0, 28]}:#{l.lineno} #{l.label}" }.join(' < ')}"
+    end
+
+    def live_bitmaps
+      groups = Hash.new { |h, k| h[k] = [0, 0] }
+      ObjectSpace.each_object(Bitmap) do |b|
+        next if b.disposed? || b.mega?
+
+        g = groups[ORIGIN[b] || (b.width * b.height < 8192 ? 'small' : "copied #{b.width}x#{b.height}")]
+        g[0] += 1
+        g[1] += b.width * b.height / 256
+      end
+      total = groups.values.sum { |g| g[1] }
+      [format('  live bitmaps: %d, %d KiB', groups.values.sum { |g| g[0] }, total)] +
+        groups.sort_by { |_, g| -g[1] }.first(14).map { |k, g| format('    %5d KiB in %d: %s', g[1], g[0], k) }
+    end
+
     def flush(now)
       lines = [format('%8.2f s  totals: images %d, animations %d, live objects %d', now, @totals[:image],
                       @totals[:animation], GC.stat(:heap_live_slots))]
       prof = PortalXPProfile.read
       lines << format('  memory: heap used %d KiB, free %d | linear free %d | textures %d, VRAM %d', *%w[heap_used_kb heap_free_kb linear_free_kb tex_linear_kb tex_vram_kb].map { |k| prof[k] })
+      lines << "  textures: #{PortalXPProfile.texture_sizes[0, 260]}"
+      if now - (@live_at ||= now - LIVE_S) >= LIVE_S
+        @live_at = now
+        lines.concat(live_bitmaps)
+      end
       @frames.each do |s, t|
         t = t.sort
         lines << format('  %-7s %5d frames %5.1f fps | p95 %.1f ms, worst %.1f ms', s, t.size,
@@ -139,9 +170,9 @@ module PortalXPSession
 
   module BitmapHook
     def new(*args)
-      return super unless args[0].is_a?(String)
-
-      PortalXPSession.measure(:image, File.basename(args[0])) { super }
+      bitmap = args[0].is_a?(String) ? PortalXPSession.measure(:image, File.basename(args[0])) { super } : super
+      PortalXPSession.origin(bitmap, args)
+      bitmap
     end
   end
 

@@ -10,3 +10,4 @@
 | 6 | 2026-12-31 | Deploy builds and collect logs over Wi-Fi (3dslink, ftpd). | Owner's choice. |
 | 7 | 2026-12-31 | Build output goes on a Docker volume; `scripts/px` is the only entry point. | File access through a Windows bind mount is slow, and CI runs the same commands. |
 | 8 | 2026-12-31 | Measure on one console, a New 2DS XL. | Owner's choice; keeps measurements comparable. |
+| 9 | 2027-01-01 | Handle memory pressure in the engine, without loss of color: pack large images and textures not in use. | Larger games come next, and games keep textures they do not show. See [MEMORY.md](MEMORY.md). |
