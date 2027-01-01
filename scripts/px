@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# SYNOPSIS
+#   scripts/px COMMAND [ARGS]
+#
+# DESCRIPTION
+#   Portal XP task runner. Runs on the host (Git Bash on Windows, or Linux) and needs only
+#   Docker; everything else happens inside the development image.
+#
+# COMMANDS
+#   image               build the development image
+#   build [TARGET...]   hello, ruby, deps, engine or all (default: all); apps land in dist/
+#   check [NAME...]     hello, engine, render, title, tile or all (default: all), in Azahar
+#   lint                shellcheck on every script
+#   send IP FILE        send a .3dsx to the Homebrew Launcher (press Y there first)
+#   logs IP             download test results from ftpd (port 5000) into console-results/
+#   shell               interactive shell in the container
+#   run CMD...          run a command in the container
+#
+# ENVIRONMENT
+#   PX_IMAGE   image name (default: portal-xp-dev:local)
+#   PX_BUILD   volume name or absolute directory for build output (default: portal-xp-build)
+#   PX_USER    container user as UID:GID (default: the image's user)
+#   PX_JOBS    compiler jobs per target (default: 6)
+#   PX_CHECKS  emulator checks at the same time (default: 3)
+set -euo pipefail
+
+usage() { sed -n '4,/^set -euo/{/^set -euo/d;s/^# \{0,1\}//;p}' "$0"; }
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+IMAGE="${PX_IMAGE:-portal-xp-dev:local}"
+export MSYS_NO_PATHCONV=1 # Git Bash must not rewrite container paths
+HOST_ROOT="$ROOT"
+case "$(uname -s)" in MINGW*|MSYS*) HOST_ROOT="$(cd "$ROOT" && pwd -W)" ;; esac
+
+# in_container [DOCKER_ARG...] -- CMD...: runs CMD in a throwaway container.
+in_container() {
+  local args=()
+  while [ "$1" != "--" ]; do args+=("$1"); shift; done
+  shift
+  [ -z "${PX_USER:-}" ] || args+=(--user "$PX_USER" -e HOME=/tmp)
+  docker run --rm --init "${args[@]}" \
+    -e PX_JOBS="${PX_JOBS:-6}" -e PX_CHECKS="${PX_CHECKS:-3}" \
+    -v "$HOST_ROOT:/workspaces/portal-xp" -v "${PX_BUILD:-portal-xp-build}:/px-build" \
+    -w /workspaces/portal-xp "$IMAGE" "$@"
+}
+
+cmd="${1:-}"
+[ $# -eq 0 ] || shift
+case "$cmd" in
+  image) docker build -t "$IMAGE" "$HOST_ROOT/.devcontainer" ;;
+  build) in_container -- bash scripts/container/build.sh "$@" ;;
+  # No network: hermetic checks, and no emulator update dialog over the screenshots.
+  check) in_container --network none -- bash scripts/container/check.sh "$@" ;;
+  lint) in_container -- bash -c 'shellcheck scripts/px scripts/container/*.sh tests/smoke/*.sh .devcontainer/*.sh' ;;
+  send) in_container -- 3dslink -a "${1:?px send: IP missing}" "${2:?px send: FILE missing}" ;;
+  logs)
+    ip="${1:?px logs: IP missing}"
+    dest="$ROOT/console-results/$(date +%Y%m%d-%H%M%S)"
+    base="ftp://$ip:5000/rmxp3ds/test/"
+    names="$(curl -fsS --connect-timeout 10 --list-only "$base" | tr -d '\r')"
+    mkdir -p "$dest"
+    while IFS= read -r name; do
+      case "$name" in
+        *.txt|*.png|*.log) curl -fsS --connect-timeout 10 -o "$dest/${name##*/}" "$base${name##*/}" ;;
+      esac
+    done <<<"$names"
+    echo "saved to $dest" ;;
+  shell) in_container -it -- bash ;;
+  run) in_container -- "$@" ;;
+  ''|-h|--help) usage ;;
+  *) echo "px: unknown command: $cmd" >&2; usage >&2; exit 2 ;;
+esac

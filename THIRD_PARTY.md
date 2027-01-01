@@ -1,0 +1,9 @@
+# Third-party code
+
+| Origin | License | Used here |
+|---|---|---|
+| [michvllni/rmxp3ds](https://github.com/michvllni/rmxp3ds) @ `8781764`, by Michael Villani | GPL-3.0 | `.devcontainer/` (Dockerfile, packages, installer, headless emulator), `tests/smoke/`, `tests/engine/`, `apps/hello/`; adapted |
+| [michvllni/mkxp-z-3ds](https://github.com/michvllni/mkxp-z-3ds) @ `73ada718`, by Michael Villani | GPL-2.0-or-later | `engine/` submodule (fork) |
+| [mkxp-z](https://github.com/mkxp-z/mkxp-z) and its contributors | GPL-2.0-or-later | Base of `engine/` |
+
+Libraries linked into the engine are listed in `engine/3ds/README.md` and `engine/3ds/deps/`.

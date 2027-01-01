@@ -1,0 +1,4 @@
+[submodule "engine"]
+	path = engine
+	url = https://github.com/imnider/mkxp-z-3ds.git
+	branch = dev

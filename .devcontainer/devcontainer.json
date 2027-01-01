@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Editor integration only. scripts/px builds and tests with the same image, no editor needed.
+{
+  "name": "portal-xp",
+  "build": { "dockerfile": "Dockerfile", "context": "." },
+  "remoteUser": "dev",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/portal-xp,type=bind",
+  "workspaceFolder": "/workspaces/portal-xp",
+  "mounts": ["source=portal-xp-build,target=/px-build,type=volume"],
+  "customizations": {
+    "vscode": { "extensions": ["ms-vscode.cpptools", "ms-vscode.cmake-tools", "Shopify.ruby-lsp"] }
+  }
+}

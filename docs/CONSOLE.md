@@ -1,0 +1,20 @@
+# Running on a console
+
+Needs a New 3DS or New 2DS XL with Luma3DS and the Homebrew Launcher, on the same network as the PC.
+
+## Send a program
+1. Open the Homebrew Launcher and press **Y**. It shows the console's IP address and waits.
+2. On the PC: `scripts/px send IP dist/hello.3dsx`
+3. The program starts by itself. The test app shows `RMXP3DS_TEST hello PASS ... new3ds=1`.
+4. Press **START** to leave.
+
+## Fetch the results
+1. Open ftpd on the console. It shows an address with port 5000.
+2. On the PC: `scripts/px logs IP`. Files land in `console-results/`.
+
+Without Wi-Fi, copy the `.3dsx` into `/3ds/` on the SD card and read the results from
+`/rmxp3ds/test/`.
+
+## Audio
+Sound in homebrew needs `sdmc:/3ds/dspfirm.cdc`, dumped once from your own console with DSP1. Phase 0
+does not use it.

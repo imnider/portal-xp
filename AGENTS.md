@@ -1,0 +1,41 @@
+# Agent guide
+
+Load the `working-style` skill first if it is available. Read [docs/ROADMAP.md](docs/ROADMAP.md)
+for the current phase and [docs/DECISIONS.md](docs/DECISIONS.md) before changing direction.
+
+## Commands
+Everything runs in the development image through `scripts/px` (Git Bash on Windows).
+
+| Task | Command |
+|---|---|
+| Build everything / one target | `scripts/px build` / `scripts/px build engine` |
+| All emulator checks / one | `scripts/px check` / `scripts/px check render` |
+| Lint scripts | `scripts/px lint` |
+| Send to console | `scripts/px send IP dist/hello.3dsx` |
+| Fetch console results | `scripts/px logs IP` |
+
+Build output is on the Docker volume `portal-xp-build` (`/px-build`); finished apps are copied to
+`dist/`. Logs are in `/px-build/logs/` (`scripts/px run cat /px-build/logs/build-ruby.log`).
+
+## Rules
+- Work on one roadmap phase at a time. A phase ends when its exit criterion is met on a console.
+- No game content in the repository, PRs, CI or releases: no data, graphics, audio, scripts or
+  ROMs. Tests use synthetic content.
+- The emulator proves correctness only. Performance numbers come from a real console and go into
+  docs/PERFORMANCE.md with the date, both commits and the settings.
+- Prefer a fix in the engine over a patch for one game.
+- Check licenses before copying code, and record the origin in THIRD_PARTY.md.
+- New source files carry an SPDX header: `GPL-3.0-or-later` here, `GPL-2.0-or-later` in `engine/`.
+- Pin every external version; `.devcontainer/Dockerfile` is the source of truth.
+
+## Engine changes
+`engine/` is a fork with its own history. Open a PR on `imnider/mkxp-z-3ds` (base `dev`), merge it,
+then bump the submodule here in a separate PR. Always pass `--repo imnider/mkxp-z-3ds` to `gh`:
+in a fork it can target the parent repository. Remotes `michvllni` and `mkxp-z` are for fetching.
+
+## Pitfalls
+- The engine still uses the SD paths and test markers of its origin (`sdmc:/rmxp3ds/`,
+  `RMXP3DS_TEST`). Renaming them needs a matching engine change.
+- The emulator hides some console-only crashes: CPU access to VRAM and null pointers passed to
+  citro3d work there.
+- Checkouts need LF line endings, in the submodule too.
