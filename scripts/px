@@ -12,7 +12,7 @@
 #   image               build the development image
 #   build [TARGET...]   hello, ruby, deps, engine or all (default: all); apps land in dist/
 #   check [NAME...]     hello, engine, render, title, tile, converter or all (default: all), in
-#                       Azahar; map (not in all) needs Essentials v21.1 in games/essentials-v21.1
+#                       Azahar; map, session, doors, battle, leak, grass and attack (not in all) need Essentials v21.1 in games/essentials-v21.1
 #   convert DIR [ARG..] convert a game for push; --export also writes dist/sd, to copy by hand
 #   lint                shellcheck on every script
 #   send FILE [IP]      send a .3dsx to the Homebrew Launcher (press Y there first)
@@ -95,7 +95,9 @@ case "$cmd" in
         *.txt|*.png|*.log) curl -fsS --connect-timeout 10 -o "$dest/${name##*/}" "$base${name##*/}" ;;
       esac
     done <<<"$names"
-    curl -fsS --connect-timeout 10 -o "$dest/mkxp-stderr.txt" "$card/mkxp-stderr.txt" || true # engine log
+    for name in mkxp-stderr.txt mkxp-stderr-previous.txt; do # engine log of the last two runs
+      curl -fsS --connect-timeout 10 -o "$dest/$name" "$card/$name" || true
+    done
     echo "saved to $dest" ;;
   shell) in_container -it -- bash ;;
   run) in_container -- "$@" ;;

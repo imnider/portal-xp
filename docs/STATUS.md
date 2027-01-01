@@ -4,27 +4,31 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 1, first map · **Branch:** `feat/wifi-sync`
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `main`, engine `dev`
 
 ## Now
-Second console run passed: the owner walked on the map, the engine log ends with `exit: clean shutdown`,
-and ftpd opened normally afterwards. Frame rates match the recorded baseline. Engine PRs #4 and #5 are
-merged, and the submodule is on `dev`. The owner has not yet said whether walking speed looks normal.
+Phase 2 is done. Eighth play session (17 minutes): no crash, nothing black, Focus Energy used twice. Textures
+on the map went back to 8 to 12 MB, or 17 to 22 with more maps around. The heap once had no block of 1 MB and
+continued in linear memory. How memory is handled: [MEMORY.md](MEMORY.md).
 
 ## Next
-1. Merge portal-xp PR #3 when CI passes.
-2. Start the engine over Wi-Fi once. This is untested since the black screen fix.
-3. Close phase 1 and start on native sprite updates, the largest part of the frame.
+1. **Loading images got slower** with engine 43d56ff2: 28 images at a battle start went from about 2.3 to
+   3.9 s ([PERFORMANCE.md](PERFORMANCE.md)). Measure on the console and fix first.
+2. 33 music files of Essentials are MIDI, which the engine cannot play. The converter will render them to
+   Ogg for any game, in the converted copy only. It needs a soundfont with a license that allows it.
+3. The rest of phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), then 500 ms garbage
+   collections, about 200 ms per message (cause unknown) and native sprite updates.
+4. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
 
 ## Known facts
 - Test console: New 2DS XL, always the same one. ftpd is installed.
 - ftpd drops connections now and then, and lists large directories very slowly. `push` retries and keeps
   a list of verified files on the card.
 - Essentials v21.1 is in `games/essentials-v21.1` on the owner's PC (7,673 files, not encrypted).
-- v21 moves characters by elapsed time, so the converter sets `fixedFramerate` to 60. To confirm on
-  the console: game speed stays the same.
+- v21 moves characters by elapsed time, so the converter sets `fixedFramerate` to 60. In the
+  emulator a tile takes 0.105 s, 0.100 intended; the owner finds the speed normal on the console.
 - The Essentials kit sets `$DEBUG = true` in its Main script; the `release_mode` patch turns it off.
   A fresh kit has no compiled data (`Data/*.dat`), and the converter refuses it with an explanation.
 
 ## Waiting for the owner
-Starting the engine over Wi-Fi, and whether walking speed looks normal.
+Nothing.

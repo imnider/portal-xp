@@ -97,7 +97,236 @@ begin
   check.call('play_movie', movie.nil?, movie || 'returned')
   check.call('controller_name', Input::Controller.name == 'Nintendo 3DS', Input::Controller.name.inspect)
   dd = System.data_directory
-  check.call('data_directory', dd.end_with?('/'), dd)
+  check.call('data_directory', dd == 'sdmc:/portal-xp/saves/game' && File.directory?(dd), dd)
+  # games save with System.data_directory + "/Game.rxdata"
+  save = "#{dd}/Game.rxdata"
+  File.open(save, 'wb') { |f| Marshal.dump({ gold: 42 }, f) }
+  check.call('save_and_load', File.open(save, 'rb') { |f| Marshal.load(f) } == { gold: 42 }, save)
+  # Bitmap.new finds files without extension and without case, also ones written after the engine
+  # listed the directory, and raises for missing ones
+  Dir.mkdir('Pics') unless Dir.exist?('Pics')
+  pic = Bitmap.new(8, 4)
+  pic.to_file('Pics/First one.png')
+  first = Bitmap.new('Pics/first ONE')
+  Bitmap.new(16, 4).to_file('Pics/Second.v2.png')
+  second = Bitmap.new('Pics/second.V2')
+  exact = Bitmap.new('Pics/Second.v2.png')
+  missing = begin
+    Bitmap.new('Pics/First')
+    'found'
+  rescue SystemCallError, StandardError => e
+    e.class.name
+  end
+  check.call('find_files', [first.width, second.width, exact.width] == [8, 16, 16] && missing != 'found',
+             "#{first.width} #{second.width} #{exact.width} #{missing}")
+  # images over 1024 px stay in main memory and bitmaps of the same file share it: a change to one
+  # must not show in the others, nor in a bitmap loaded later
+  tall = Bitmap.new(32, 2048)
+  tall.fill_rect(0, 0, 32, 2048, red)
+  tall.to_file('Pics/tall.png')
+  tall.dispose
+  one, two = Array.new(2) { Bitmap.new('Pics/tall') }
+  one.fill_rect(0, 0, 32, 2048, Color.new(0, 0, 255))
+  two.set_pixel(1, 1, Color.new(0, 255, 0))
+  three = Bitmap.new('Pics/tall')
+  colors = [one, two, three].map { |bmp| c = bmp.get_pixel(1, 1); [c.red, c.green, c.blue].map(&:round) }
+  [one, two].each(&:dispose)
+  after = three.get_pixel(5, 2000).red.round
+  three.dispose
+  check.call('shared_large_images', colors == [[0, 0, 255], [0, 255, 0], [255, 0, 0]] && after == 255,
+             "#{colors.inspect} #{after}")
+  # tall images are packed by rows of 32 pixels: with few and with many colors, and with a last row that
+  # is not complete, every pixel must come back, also through blt and raw_data
+  tall = Bitmap.new(64, 1100)
+  color_at = ->(x, y) { y < 64 ? [x * 4, y * 4, (x * y) % 256, 255 - (x + y)] : [x / 8 * 30, y % 7 * 30, 90, y.odd? ? 255 : 128] }
+  raw = (0...1100).flat_map { |y| (0...64).flat_map { |x| color_at.call(x, y) } }.pack('C*')
+  tall.raw_data = raw
+  tall.to_file('Pics/packed.png')
+  tall.dispose
+  packed = Bitmap.new('Pics/packed')
+  same_raw = packed.raw_data == raw
+  spots = [[0, 0], [63, 63], [5, 40], [63, 64], [10, 1099], [33, 777]]
+  same_pixels = spots.all? { |x, y| c = packed.get_pixel(x, y); [c.red, c.green, c.blue, c.alpha].map(&:round) == color_at.call(x, y) }
+  part = Bitmap.new(40, 60)
+  part.blt(0, 0, packed, Rect.new(10, 1041, 40, 59))
+  c = part.get_pixel(23, 58)
+  same_blt = [c.red, c.green, c.blue, c.alpha].map(&:round) == color_at.call(33, 1099)
+  copy = packed.clone
+  packed.dispose
+  c = copy.get_pixel(5, 40)
+  same_clone = [c.red, c.green].map(&:round) == color_at.call(5, 40)[0, 2]
+  [copy, part].each(&:dispose)
+  check.call('packed_images', same_raw && same_pixels && same_blt && same_clone,
+             "raw #{same_raw}, pixels #{same_pixels}, blt #{same_blt}, clone #{same_clone}")
+  # more textures than linear memory holds (60 of 1 MB in 40): the ones not in use are put away, and every
+  # one must come back with its pixels, for reading and for drawing
+  many = Array.new(60) do |i|
+    bmp = Bitmap.new(512, 512)
+    bmp.fill_rect(0, 0, 512, 512, Color.new(i * 4, 0, 200))
+    bmp.fill_rect(i, i, 3, 3, Color.new(0, 250, i))
+    Graphics.update
+    bmp
+  end
+  near_all = ->(got, want) { got.zip(want).all? { |x, y| (x - y).abs < 4 } }
+  wrong = []
+  many.each_with_index do |bmp, i|
+    # through a small copy: get_pixel keeps a copy of the whole bitmap in the heap
+    part = Bitmap.new(8, 8)
+    part.blt(0, 0, bmp, Rect.new(i + 1, i + 1, 1, 1))
+    part.blt(4, 4, bmp, Rect.new(500, 500, 4, 4))
+    dot, rest = part.get_pixel(0, 0), part.get_pixel(5, 5)
+    part.dispose
+    got = [dot.green, dot.blue, rest.red, rest.blue].map(&:round)
+    wrong << "read #{i} #{got}" unless near_all.call(got, [250, i, i * 4, 200])
+  end
+  spr = Sprite.new
+  spr.z = 9999
+  [0, 31, 59, 1].each do |i|
+    spr.bitmap = many[i]
+    Graphics.update
+    shot = Graphics.snap_to_bitmap
+    shown = shot.get_pixel(200, 200)
+    shot.dispose
+    got = [shown.red, shown.blue].map(&:round)
+    wrong << "drawn #{i} #{got}" unless near_all.call(got, [i * 4, 200])
+  end
+  sizes = PortalXPProfile.texture_sizes
+  check.call('textures_put_away', wrong.empty? && sizes[/(\d+) so far/, 1].to_i > 0, "#{wrong.first(6).join(', ')} (#{wrong.size} wrong), #{sizes[0, 60]}")
+  [spr, *many].each(&:dispose)
+  # fragmented heap: an attack animation needs 2 MB as RGBA, and after a while of play the heap has that
+  # much only in pieces. Blocks of 64 KB fill it, then 48 that do not touch go (3 MB). Every row has 960
+  # colors, which packing does not make smaller, so the image must go straight to its texture.
+  sheet = Bitmap.new(960, 1000)
+  sheet.raw_data = Array.new(960) { |x| [x % 256, x / 256 * 60, 77, 255].pack('C4') }.join * 1000
+  sheet.to_file('Pics/sheet.png')
+  sheet.dispose
+  sheet = Bitmap.new(960, 1152)
+  sheet.raw_data = Array.new(36) { |k| Array.new(960) { |x| [x % 256, x / 256 * 60, k * 7, 255].pack('C4') }.join * 32 }.join
+  sheet.to_file('Pics/tallsheet.png')
+  sheet.dispose
+  blocks = []
+  begin
+    # until the heap is full: from then on blocks come from linear memory
+    linear = PortalXPProfile.read['linear_free_kb']
+    blocks << ("\1" * (64 << 10)) while blocks.size < 2000 && PortalXPProfile.read['linear_free_kb'] >= linear
+  rescue NoMemoryError
+    nil # full
+  end
+  full = PortalXPProfile.read
+  blocks.each_with_index { |s, i| s.clear if i.odd? && i < 96 }
+  room = PortalXPProfile.read['heap_free_kb']
+  loaded = begin
+    bmp = Bitmap.new('Pics/sheet')
+    good = [[910, 510], [5, 999], [300, 0]].all? do |x, y|
+      c = bmp.get_pixel(x, y)
+      [c.red, c.green, c.blue].map(&:round) == [x % 256, x / 256 * 60, 77]
+    end
+    bmp.dispose
+    good
+  rescue StandardError, NoMemoryError => e
+    e.message
+  end
+  # the same with a sheet taller than a texture, shown by 60 sprites as an attack animation does. The
+  # cells must be right and cost their own size, not a texture of 4 MB for each sprite.
+  tex = -> { PortalXPProfile.read['tex_linear_kb'] }
+  before = tex.call
+  cells = Array.new(60) { |i| Sprite.new.tap { |s| s.z = 9000 + i } }
+  tall_sheet = begin
+    bmp = Bitmap.new('Pics/tallsheet')
+    bad = []
+    [0, 7, 29].each do |cell| # the last one crosses row 1024
+      cx = cell % 5 * 192
+      cy = cell / 5 * 192
+      cells.each_with_index do |s, i|
+        s.bitmap ||= bmp
+        s.src_rect.set(cx, cy, 192, 192)
+        s.x = i % 3 * 200
+        s.y = i % 2 * 200
+      end
+      Graphics.update
+      snap = Graphics.snap_to_bitmap
+      [[0, 0], [100, 100], [191, 191]].each do |x, y|
+        c = snap.get_pixel(200 + x, 200 + y)
+        want = [(cx + x) % 256, (cx + x) / 256 * 60, (cy + y) / 32 * 7]
+        got = [c.red, c.green, c.blue].map(&:round)
+        bad << "#{cell}:#{x},#{y} #{got} not #{want}" unless got.zip(want).all? { |a, b| (a - b).abs <= 1 }
+      end
+      snap.dispose
+    end
+    grown = tex.call - before
+    cells.each(&:dispose)
+    bmp.dispose
+    bad.empty? && grown < 8192 ? true : "#{bad.first(3).join('; ')} (#{bad.size} bad), #{grown} KiB of textures"
+  rescue StandardError, NoMemoryError => e
+    "#{e.class} #{e.message}"
+  end
+  cells.each { |s| s.dispose unless s.disposed? }
+  # no room anywhere: parts of the image are missing, but the game goes on
+  begin
+    blocks.map!.with_index { |s, i| s.empty? && i > 32 ? "\1" * (64 << 10) : s } # 1 MB is left for Ruby
+  rescue NoMemoryError
+    nil
+  end
+  filler = []
+  filler << Bitmap.new(512, 512) while PortalXPProfile.read['linear_free_kb'] > 1500 && filler.size < 60
+  no_room = begin
+    bmp = Bitmap.new('Pics/tallsheet')
+    ok_size = bmp.height == 1152
+    bmp.dispose
+    ok_size
+  rescue StandardError, NoMemoryError => e
+    "#{e.class} #{e.message}"
+  end
+  filler.each(&:dispose)
+  blocks.each(&:clear)
+  # a full heap is not the end: Ruby goes on in linear memory, also when a block grows, and gives it back
+  linear = PortalXPProfile.read['linear_free_kb']
+  more = Array.new(200) { |i| (i % 250).chr * (50 << 10) }
+  more.each { |s| s << 'end' * 9000 }
+  in_linear = linear - PortalXPProfile.read['linear_free_kb']
+  intact = more.each_with_index.all? { |s, i| s.getbyte(51_000) == i % 250 && s.end_with?('endend') && s.size == (50 << 10) + 27_000 }
+  more.each(&:clear)
+  back = linear - PortalXPProfile.read['linear_free_kb']
+  check.call('heap_continues_in_linear', intact && back < 1024, "intact #{intact}, #{in_linear} KiB taken, #{back} not returned")
+  check.call('tall_sheet_on_60_sprites', tall_sheet == true, tall_sheet.to_s)
+  check.call('no_room_for_an_image', no_room == true, no_room.to_s)
+  # a part larger than a texture, and colors changed by hue_change in small and tall images
+  bmp = Bitmap.new('Pics/tallsheet')
+  whole = Sprite.new
+  whole.z = 9999
+  whole.bitmap = bmp
+  whole.y = -900
+  Graphics.update
+  snap = Graphics.snap_to_bitmap
+  c = snap.get_pixel(100, 200)
+  shown = [c.red, c.green, c.blue].map(&:round)
+  check.call('part_larger_than_a_texture', shown.zip([100, 0, 1100 / 32 * 7]).all? { |a, b| (a - b).abs <= 1 }, shown.inspect)
+  [snap, whole].each(&:dispose)
+  rgb = ->(b, x, y) { c = b.get_pixel(x, y); [c.red, c.green, c.blue, c.alpha].map(&:round) }
+  flat = Bitmap.new(40, 70)
+  flat.fill_rect(0, 0, 40, 70, Color.new(200, 50, 50))
+  flat.fill_rect(0, 60, 40, 10, Color.new(90, 90, 90, 128))
+  flat.hue_change(120)
+  source = rgb.call(bmp, 200, 5)
+  bmp.hue_change(120)
+  turned = rgb.call(bmp, 200, 5)
+  hues = [rgb.call(flat, 5, 5), rgb.call(flat, 5, 65), source, turned]
+  check.call('hue_change', hues == [[50, 200, 50, 255], [90, 90, 90, 128], [200, 0, 0, 255], [0, 200, 0, 255]], hues.inspect)
+  [flat, bmp].each(&:dispose)
+  check.call('image_with_fragmented_heap', loaded == true, "#{blocks.size} blocks, full at #{full['heap_used_kb']} + #{full['heap_free_kb']} of #{full['heap_total_kb']} KiB, #{room} free in pieces: #{loaded}")
+  # fragmented texture memory: with every second small bitmap gone there is room for a large one only
+  # after moving the others, which must keep their pixels
+  free = -> { PortalXPProfile.read['linear_free_kb'] }
+  small = []
+  small << Bitmap.new(128, 128).tap { |bmp| bmp.fill_rect(0, 0, 128, 128, Color.new(small.size % 200 + 20, 0, 0)) } while free.call > 1024 && small.size < 1000
+  small.each_with_index { |bmp, i| bmp.dispose if i.odd? }
+  Graphics.update
+  large = Array.new(2) { Bitmap.new(1024, 1000) }
+  large.each { |bmp| bmp.fill_rect(0, 0, 1024, 1000, red) }
+  filled = large.all? { |bmp| bmp.get_pixel(1000, 900).red.round == 255 }
+  kept = small.each_with_index.all? { |bmp, i| i.odd? || (bmp.get_pixel(64, 64).red - (i % 200 + 20)).abs < 2 }
+  check.call('fragmented_memory', filled && kept, "#{small.size} bitmaps, filled #{filled}, kept #{kept}")
+  (small + large).each { |bmp| bmp.dispose unless bmp.disposed? }
   f0 = Graphics.frame_count
   t0 = Time.now
   30.times { Graphics.update; Input.update }

@@ -17,6 +17,12 @@ Everything runs in the development image through `scripts/px` (Git Bash on Windo
 | Convert a game | `scripts/px convert games/essentials-v21.1` |
 | Copy it to the console | `scripts/px push` |
 | Real game walking on maps (local) | `scripts/px check map` |
+| Play-session recorder on the real game (local) | `scripts/px check session` |
+| Largest images fit in memory, real game (local) | `scripts/px check doors` |
+| Bag in battle with little texture memory, real game (local) | `scripts/px check battle` |
+| Map animations free their image, real game (local) | `scripts/px check grass` |
+| Attacks with the largest images, real game (local) | `scripts/px check attack` |
+| Nothing stays in memory over many battles, menus and maps, real game (local) | `scripts/px check leak` |
 | Lint scripts | `scripts/px lint` |
 | Send to console | `scripts/px send dist/hello.3dsx` (address in `.px.local`) |
 | Fetch console results | `scripts/px logs` |
@@ -49,4 +55,6 @@ in a fork it can target the parent repository. Remotes `michvllni` and `mkxp-z` 
   citro3d work there.
 - Never block before the first frame and `aptMainLoop`: the console shows black and HOME does not
   work. In particular, don't connect back to the 3dslink host; log to the SD card.
+- Memory is tight on large maps: see [docs/MEMORY.md](docs/MEMORY.md). Run `check doors` and `check battle` after
+  changes that keep data in memory.
 - Checkouts need LF line endings, in the submodule too.

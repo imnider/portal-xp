@@ -199,6 +199,8 @@ module PortalXP
           "enableHires": true,
           "framebufferScalingFactor": #{format('%.6f', factor)},
           "textureScalingFactor": 1.0,
+          // blend pixels when the screen shrinks them: otherwise whole rows of small text vanish
+          "bitmapSmoothScalingDown": 1,
 #{fps_json}          // no path cache: the SD card (FAT) already matches names without case, and listing
           // thousands of files took minutes at start
           "pathCache": false,

@@ -3,7 +3,8 @@
 A game launcher and engine for playing Pokémon fan games made with RPG Maker XP and Pokémon
 Essentials on the New Nintendo 3DS. Each game is a folder on the SD card.
 
-**Status:** phase 0 (environment) is done; phase 1, the first map, is next. Nothing is playable yet. See
+**Status:** Essentials v21.1 is playable on a New 2DS XL: maps, battles, menus, saves and sound. MIDI
+music is missing, and some moments are slow. Other games have not been tried. See
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Goals
@@ -16,8 +17,8 @@ Essentials on the New Nintendo 3DS. Each game is a folder on the SD card.
 Needs Git and Docker. On Windows, run the commands in Git Bash.
 
 ```sh
-git clone -c core.autocrlf=false --recurse-submodules https://github.com/imnider/portal-xp
-cd portal-xp
+git clone -c core.autocrlf=false --recurse-submodules https://github.com/imnider/portal-xp-3ds
+cd portal-xp-3ds
 scripts/px image    # development image: toolchain, host Ruby, emulator
 scripts/px build    # toolchain test and engine, into dist/
 scripts/px check    # boots them in a headless emulator
@@ -35,7 +36,7 @@ To contribute or test on a console, read [CONTRIBUTING.md](CONTRIBUTING.md).
 | `apps/` | Small test programs for the console |
 | `tests/` | Emulator checks, with synthetic content only |
 | `scripts/` | Task runner |
-| `docs/` | Roadmap, decisions, performance, toolchain, console guide |
+| `docs/` | Roadmap, decisions, performance, memory, toolchain, console guide |
 | `games/`, `dist/` | Local only, ignored by Git: your games and the build output |
 
 ## Games

@@ -5,5 +5,7 @@
   // UTF-8 on purpose: uchardet 0.0.8 guesses this file as MAC-CENTRALEUROPE, a name the 3DS
   // libiconv doesn't know (the runtime crashed reading Essentials' own mkxp.json, NOTES.md M3)
   "windowTitle": "portal-xp engine check Kémon",
+  // as in converted games: files are found without reading the whole game at start
+  "pathCache": false,
   "customScript": "enginecheck.rb"
 }
