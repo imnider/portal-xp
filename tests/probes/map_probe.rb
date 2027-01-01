@@ -20,9 +20,9 @@ module PortalXPMapProbe
   LOG = 'sdmc:/portal-xp/test/realmap-log.txt'
   RESULT = 'sdmc:/portal-xp/test/realmap.txt'
   # Route 5 (96 events) and Route 3 (30 events) of the Essentials v21.1 demo
-  MAPS = [41, 31].freeze
+  MAPS = [41, 31].freeze unless const_defined?(:MAPS) # visible_probe has its own
   SETTLE = 60
-  FRAMES = 600
+  FRAMES = 600 unless const_defined?(:FRAMES)
   ROOM = 60 # tiles the player can reach from where the probe leaves them
   STEP = 16 # frames per direction of the square walk
   DIRS = [2, 6, 8, 4].freeze # down, right, up, left (Input.dir4 values)
@@ -56,7 +56,7 @@ module PortalXPMapProbe
     # Puts the player in the middle of map_id.
     def go_to(map_id)
       $map_factory.setup(map_id)
-      $game_player.moveto($game_map.width / 2, $game_map.height / 2)
+      $game_player.moveto(*(defined?(PortalXPVisible) ? PortalXPVisible.crowd : [$game_map.width / 2, $game_map.height / 2]))
       $game_player.refresh
       pbMapInterpreter.clear
       log("map #{map_id}: #{$game_map.width}x#{$game_map.height}, #{$game_map.events.size} events")

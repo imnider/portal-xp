@@ -4,23 +4,24 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/faster-maps`, engine `perf/faster-maps`
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `perf/walking`
 
 ## Now
-Phase 2 is done. Goal of phase 3: no visible stutter. Fifteenth play session, no crash. It showed:
-- **Attacks with a recolored sheet were invisible** (Dragon Breath, Magical Leaf). Fixed in the engine: bitmaps over
-  512x512 cannot be drawn into and now stay in main memory ([MEMORY.md](MEMORY.md)). It also was the largest stutter in battles.
-- **Saving took 1.8 s**: `Marshal.dump` to a file now writes once. Both fixes are **not measured on the console yet**.
-- Returning to the town: 0.38 to 0.48 s, mostly the game's own code. New events: 60 to 110 ms. Menus: 100 to 200 ms.
-- The party screen in battle loads its 31 images again each time (0.27 s), and the grass image came back from the card three times.
-- While walking the map runs at 45 to 58 FPS, not 60.
+Phase 2 is done. Goal of phase 3: no visible stutter. Sixteenth play session, no crash: saving takes 0.11 s (was 1.8),
+recolored attacks are visible and start in 0.14 s. The owner still noticed stutter while walking and on grass. Done since:
+- `off_screen` patch: no work for characters, lights, shadows and pictures that cannot be seen. In the emulator the
+  game's code per frame went from 31.6 to about 14 ms (Route 5) and from 26.2 to 5.5 (Route 3).
+- `step_images` patch: the grass and dust image is loaded while the screen is dark, and held outdoors (2 MB).
+- `check visible` proves that everything on the screen is where the game would put it.
+**None of it is measured on the console yet.**
 
 ## Next
-1. Play session with the two fixes: look at Dragon Breath and Magical Leaf, save once.
-2. The game's code in map changes, when events appear, and in the menus.
-3. Images: keep those of the party screen and the grass; decode the first time on the spare core or ahead of time.
+1. Play session: walk on a route and on grass, enter and leave a building, one battle.
+2. The game's code in map changes (0.3 s), when a neighbouring map appears (50 to 110 ms), and in the menus.
+3. Images: keep those of the party screen in battle (31, 0.27 s each time); decode large attack sheets
+   (`Fire3`: 0.44 s) on the spare core or ahead of time.
 4. Text of windows: the level up window still lays out and draws its text about four times.
-5. Native sprite updates, for a stable 60 FPS on the map. See [PERFORMANCE.md](PERFORMANCE.md).
+5. Native sprite updates for what is on the screen, if the console is not at a stable 60 FPS. See [PERFORMANCE.md](PERFORMANCE.md).
 6. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
 
 ## Known facts

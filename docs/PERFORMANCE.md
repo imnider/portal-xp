@@ -138,7 +138,31 @@ Decoding (8 ms per image) and the game's own code are the largest costs left.
 
 Those attacks made their sound but showed nothing: see "Images that cannot be drawn into" in [MEMORY.md](MEMORY.md).
 Copying and recoloring their sheet on the CPU was also most of the long frame. Fixed after this session, together with
-saving, which wrote the file in many small pieces. **Neither is measured on the console yet.**
+saving, which wrote the file in many small pieces.
+
+**Saving and recolored attacks, measured** (sixteenth session, 2027-01-01, same console, session recorder on, 4 min;
+portal-xp cfca119, engine 59ebfe4e). No crash, no image lost, and the attacks can be seen.
+
+| | Fifteenth session | Sixteenth session |
+|---|---|---|
+| Saving | 1.78 s | 0.11 s |
+| First frame of `fire5` / `rockice` | 0.46 / 0.60 s | 0.14 to 0.17 / 0.14 s |
+| First grass animation, later with the image gone | not measured | 0.11 s, 0.08 s |
+| Leaving / entering the Pokémon Center | 0.38 to 0.48 / 0.20 to 0.32 s | 0.43 to 0.44 / 0.21 to 0.29 s |
+| Walking on maps | 45 to 58 FPS | 43 to 58 FPS, 95th percentile 20 to 39 ms |
+
+**Walking: no work for what cannot be seen.** The stutter while walking is not a few long stops but many frames that
+take 33 ms instead of 16.7, because the game's code places every character, light and shadow of the map again in
+each frame. The patches `off_screen` and `step_images` leave that out for distant ones, and load the image of the
+grass while the screen is dark. Emulator, `Scene_Map#update` on average; **not measured on the console yet**:
+
+| Map | Before | After | Objects made per frame |
+|---|---|---|---|
+| Route 5 (96 events, 48 lights) | 31.6 ms | about 14 ms | 2290 to 1400 |
+| Route 3 (30 events) | 26.2 ms | about 5.5 ms | 1665 to 510 |
+
+What is left on Route 5 is mostly what is on the screen: 0.2 ms for each light, 0.1 for each shadow and character,
+and 1 ms for drawing the map.
 
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.
