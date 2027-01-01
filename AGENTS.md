@@ -21,6 +21,7 @@ Everything runs in the development image through `scripts/px` (Git Bash on Windo
 | Largest images fit in memory, real game (local) | `scripts/px check doors` |
 | Bag in battle with little texture memory, real game (local) | `scripts/px check battle` |
 | Map animations free their image, real game (local) | `scripts/px check grass` |
+| Attacks with the largest images, real game (local) | `scripts/px check attack` |
 | Nothing stays in memory over many battles, menus and maps, real game (local) | `scripts/px check leak` |
 | Lint scripts | `scripts/px lint` |
 | Send to console | `scripts/px send dist/hello.3dsx` (address in `.px.local`) |

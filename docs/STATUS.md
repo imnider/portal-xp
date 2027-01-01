@@ -7,16 +7,17 @@ numbers in [PERFORMANCE.md](PERFORMANCE.md).
 **Updated:** 2027-01-01 · **Phase:** 2, full loop · **Branch:** `feat/session-probe`, engine `fix/first-play-session` (PR #6)
 
 ## Now
-Sixth play session (11 minutes): nothing black, but the game closed in a battle when an attack was chosen.
-Two causes, both reproduced in the emulator and fixed, described in [MEMORY.md](MEMORY.md):
-- **The crash:** loading the attack's image needed a block of 2 MB, and the heap had that much only in
-  pieces. Images are now loaded 32 rows at a time (`check engine`).
-- **The growth of textures:** Essentials never frees the grass animation when two play at the same time.
-  Patch `animation_references` (`check grass`).
+Seventh play session (13 minutes, with a cave): textures no longer grow (about 10 MB on the map after a
+battle), so the patch `animation_references` works on the console. The game closed when Focus Energy was
+used: its image is larger than a texture and has many colors. Loading, storing and drawing such images was
+rewritten for any game: see "Large images with many colors" in [MEMORY.md](MEMORY.md). Also:
+- The heap continues in linear memory when it is full, for Ruby and every library.
+- `hue_change` did nothing on the 3DS; it works now.
+- Attacks with large images are shown whole: the time to load them no longer counts (patch
+  `animation_load_time`). Loading `Fire3` still takes 1.2 s in the emulator: phase 3.
 
 ## Next
-1. The owner plays again. In `session-log.txt`, "copied 768x384" must not pile up and textures on the map
-   should stay near 10 MB.
+1. The owner plays again. If it closes, look at the heap in `session-log.txt`: 55 to 63 of 75 MB were in use.
 2. Then merge engine PR #6, bump the submodule, merge this branch.
 3. 33 music files of Essentials are MIDI, which the engine cannot play. The converter will render them to
    Ogg for any game, in the converted copy only. It needs a soundfont with a license that allows it.
@@ -35,4 +36,4 @@ Two causes, both reproduced in the emulator and fixed, described in [MEMORY.md](
   A fresh kit has no compiled data (`Data/*.dat`), and the converter refuses it with an explanation.
 
 ## Waiting for the owner
-The seventh play session: 10 minutes or more, with grass, battles, several attacks and the bag.
+The eighth play session: 15 minutes or more, with many different attacks.

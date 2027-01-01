@@ -17,7 +17,7 @@ lost 2 MB at a time on the map: see [Images that Essentials never frees](#images
 ## Techniques
 | Technique | What it does | Result |
 |---|---|---|
-| Packed images (`packedimage.h`) | Every PNG is packed while it is read, 32 rows at a time: one byte per pixel and a palette for those rows. Same colors; rows with over 256 colors stay as they are. Images over 1024 px (tilesets) cannot be textures and stay like this; smaller ones are copied to their texture by rows. No step needs a large block. | `Outside` tileset: 16 MB to about 4. An attack animation loads with memory in pieces; it needed a block of 2 MB |
+| Packed images (`packedimage.h`) | Every PNG is packed while it is read, 32 rows at a time: one byte per pixel and a palette for those rows. Same colors; rows with over 256 colors stay as they are. Images over 1024 px (tilesets) cannot be textures and stay like this; smaller ones go straight to their texture, 32 rows at a time, and are packed only for the image cache. | `Outside` tileset: 16 MB to about 4. An attack animation of 960x1000 with many colors loads with 3 MB of heap in pieces of 64 KB |
 | Shared images (`bitmap.cpp`) | Bitmaps of the same packed file share it until one changes. | A door loads each tileset once, not three times |
 | Linear memory of 40 MB (`main3ds.cpp`) | libctru's default is 32. The heap gets the rest. | |
 | Putting textures away (`storeUnused` in `gl3ds.cpp`) | When a texture does not fit, those unused for the longest time are packed into the heap. They come back when something draws or reads them. 6 MB of heap stay free for the game. | 60 MB of bitmaps work in 40 MB. In a battle, 8 textures of 8 MB took 1.5 MB |
@@ -34,6 +34,28 @@ session on the console (2027-01-01). The game keeps a list of them, so the engin
 are not needed. `converter/patches/essentials-v21/animation_references.rb` gives back every request.
 Other games made with v21 get it too; other versions have not been looked at.
 
+## Large images with many colors
+Attack animations are sheets of cells of 192x192. In Essentials, `Fire3` and `Heal3` are 960x1152, taller
+than a texture, with thousands of colors, so packing does not help: 3.8 MB. `Focus Energy` uses `Fire3`,
+and closed the game after 13 minutes (2027-01-01) with 12 MB of heap free in pieces. Loading was only the
+first problem: each of the up to 60 sprites of an attack then took its own texture of 960x1024, 4 MB.
+For any image of any size:
+- **Storage** (`PackedImage::Block`): strips with many colors go to linear memory while 10 MB stay free
+  there. Every strip uses the other memory if the first has no room.
+- **Drawing** (`BitmapPrivate::Part`): a sprite shows a texture of the size of its `src_rect`, shared by
+  all sprites that show the same part. 4 MB of recent parts are kept.
+- **No room anywhere** (`PackedImage::allowGaps`): after freeing caches and collecting garbage, strips that
+  do not fit are transparent and `mkxp-stderr.txt` says so. The game goes on.
+
+`check attack` plays Focus Energy, Morning Sun, Explosion and Silver Wind: the sprites of the first three
+take about 1 MB of textures in all. The version of that session fails there with the message of the console.
+
+## When the heap is full
+Ruby and the libraries also ask for blocks, and without one the game closed with no message. Now `malloc`
+and its family continue in linear memory (`engine/3ds/platform/memory3ds.cpp`), where 10 to 20 MB are
+usually free. The first time, `mkxp-stderr.txt` says `continuing in linear memory`. A crash by an uncaught
+exception or `abort` is now written there too, as `fatal:`.
+
 ## When a texture does not fit
 In this order, until it does: free disposed bitmaps kept for reuse, wait for the GPU to release what it
 used, drop the image cache, put textures away (6 MB more than needed, since screens ask for several in a
@@ -47,6 +69,7 @@ row), close gaps. If all fails, the texture is empty and `mkxp-stderr.txt` says 
 | `check doors` | The largest tilesets load with 10 MB of heap taken away |
 | `check battle` | The bag opens in battle with 24 MB of textures taken away |
 | `check grass` | Animations at the same time leave no image behind (5 of 5 stayed without the patch) |
+| `check attack` | The attacks with the largest images play with 12 MB of heap in pieces |
 | `check leak` | Menus, battles, a capture and whole maps leave no textures behind |
 
 On the console, `session-log.txt` records memory every 10 seconds, textures by size, and every minute the
