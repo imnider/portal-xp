@@ -17,8 +17,8 @@ music is missing, and some moments are slow. Other games have not been tried. Se
 Needs Git and Docker. On Windows, run the commands in Git Bash.
 
 ```sh
-git clone -c core.autocrlf=false --recurse-submodules https://github.com/imnider/portal-xp
-cd portal-xp
+git clone -c core.autocrlf=false --recurse-submodules https://github.com/imnider/portal-xp-3ds
+cd portal-xp-3ds
 scripts/px image    # development image: toolchain, host Ruby, emulator
 scripts/px build    # toolchain test and engine, into dist/
 scripts/px check    # boots them in a headless emulator

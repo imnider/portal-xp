@@ -31,4 +31,4 @@ continued in linear memory. How memory is handled: [MEMORY.md](MEMORY.md).
   A fresh kit has no compiled data (`Data/*.dat`), and the converter refuses it with an explanation.
 
 ## Waiting for the owner
-A decision on the name of the project.
+Nothing.
