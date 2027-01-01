@@ -38,4 +38,6 @@ in a fork it can target the parent repository. Remotes `michvllni` and `mkxp-z` 
   `RMXP3DS_TEST`). Renaming them needs a matching engine change.
 - The emulator hides some console-only crashes: CPU access to VRAM and null pointers passed to
   citro3d work there.
+- Never block before the first frame and `aptMainLoop`: the console shows black and HOME does not
+  work. In particular, don't connect back to the 3dslink host; log to the SD card.
 - Checkouts need LF line endings, in the submodule too.
