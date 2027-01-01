@@ -4,7 +4,7 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `main`, engine `dev`
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/midi`, engine `dev`
 
 ## Now
 Phase 2 is done. Eighth play session (17 minutes): no crash, nothing black, Focus Energy used twice. Textures
@@ -12,10 +12,10 @@ on the map went back to 8 to 12 MB, or 17 to 22 with more maps around. The heap 
 continued in linear memory. How memory is handled: [MEMORY.md](MEMORY.md).
 
 ## Next
-1. **Loading images got slower** with engine 43d56ff2: 28 images at a battle start went from about 2.3 to
-   3.9 s ([PERFORMANCE.md](PERFORMANCE.md)). Measure on the console and fix first.
-2. 33 music files of Essentials are MIDI, which the engine cannot play. The converter will render them to
-   Ogg for any game, in the converted copy only. It needs a soundfont with a license that allows it.
+1. Confirm on the console that counting the heap without `mallinfo` saves about 20 ms per image
+   (`png files so far` in `session-log.txt`, the figure `memory`; about 0.5 s of a battle start).
+2. **Loading images**: reading the SD card takes half of the time, decoding a quarter. Then opening Ogg
+   songs, 0.45 s each, when a battle starts and ends ([PERFORMANCE.md](PERFORMANCE.md)).
 3. The rest of phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), then 500 ms garbage
    collections, about 200 ms per message (cause unknown) and native sprite updates.
 4. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
@@ -29,6 +29,11 @@ continued in linear memory. How memory is handled: [MEMORY.md](MEMORY.md).
   emulator a tile takes 0.105 s, 0.100 intended; the owner finds the speed normal on the console.
 - The Essentials kit sets `$DEBUG = true` in its Main script; the `release_mode` patch turns it off.
   A fresh kit has no compiled data (`Data/*.dat`), and the converter refuses it with an explanation.
+- **Silence after a battle is a bug of Essentials**, seen in the emulator with its own scripts: the map goes on
+  moving during the flashes before a battle, a second encounter can start inside the first, and the game
+  forgets that the song of the map was paused. It comes back with the next song. Not patched.
+- MIDI music plays well on the console (owner, ninth session). Games without a sound bank stay without it:
+  a free one for the app is still to be chosen.
 
 ## Waiting for the owner
 Nothing.

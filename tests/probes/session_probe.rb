@@ -125,8 +125,10 @@ module PortalXPSession
       lines = [format('%8.2f s  totals: images %d, animations %d, live objects %d', now, @totals[:image],
                       @totals[:animation], GC.stat(:heap_live_slots))]
       prof = PortalXPProfile.read
-      lines << format('  memory: heap used %d of %d KiB, free %d | linear free %d | textures %d, VRAM %d', *%w[heap_used_kb heap_total_kb heap_free_kb linear_free_kb tex_linear_kb tex_vram_kb].map { |k| prof[k] })
+      lines << format('  memory: heap used %d of %d KiB, free %d (count off by %d) | linear free %d | textures %d, VRAM %d', *%w[heap_used_kb heap_total_kb heap_free_kb heap_count_error_kb linear_free_kb tex_linear_kb tex_vram_kb].map { |k| prof[k] })
       lines << "  textures: #{PortalXPProfile.texture_sizes[0, 260]}"
+      lines << format('  png files so far: %d, read %d ms, decode %d, upload %d, pack %d, memory %d', *%w[images read_ms decode_ms upload_ms pack_ms memory_ms].map { |k| prof["png_#{k}"] })
+      lines << format('  midi so far: %d songs, opened in %d ms, last one %d KiB, %.1f ms of core per second', *%w[songs open_ms kb ms_per_s].map { |k| prof["midi_#{k}"] })
       if now - (@live_at ||= now - LIVE_S) >= LIVE_S
         @live_at = now
         lines.concat(live_bitmaps)

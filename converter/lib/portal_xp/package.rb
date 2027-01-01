@@ -12,8 +12,8 @@ module PortalXP
   class Package
     PATCHES = File.expand_path('../../patches', __dir__)
     # Left out of the package: Windows programs and libraries, editor and shortcut files, the
-    # game's own mkxp.json (replaced), MIDI soundfonts (the engine has no MIDI yet), OS litter.
-    EXCLUDE_EXT = %w[.exe .dll .url .lnk .rxproj .sf2].freeze
+    # game's own mkxp.json (replaced), OS litter. Of the SoundFonts only the one for MIDI music stays.
+    EXCLUDE_EXT = %w[.exe .dll .url .lnk .rxproj].freeze
     EXCLUDE_NAMES = %w[mkxp.json thumbs.db desktop.ini .ds_store].freeze
     EXCLUDE_DIRS = %w[.git __macosx portal-xp].freeze # portal-xp/: our own files in the package
     # Name of the file in the package's portal-xp/ that records which game directory it came from.
@@ -118,7 +118,19 @@ module PortalXP
       name = parts.last.downcase
       return false if parts.size == 1 && EXCLUDE_NAMES.include?(name)
       return false if %w[thumbs.db desktop.ini .ds_store].include?(name) || name.start_with?('._')
+      return rel == soundfont if File.extname(name) == '.sf2'
       !EXCLUDE_EXT.include?(File.extname(name))
+    end
+
+    # The sound bank for MIDI music, as spelled on disk: the one of the game's mkxp.json, else an
+    # .sf2 next to Game.ini, else none.
+    def soundfont
+      return @soundfont if defined?(@soundfont)
+      conf = File.join(@game.dir, 'mkxp.json')
+      named = File.file?(conf) && File.binread(conf)[%r{^\s*"midiSoundFont"\s*:\s*"([^"]+)"}, 1]
+      banks = @game.files.select { |f| File.extname(f).downcase == '.sf2' }
+      wanted = named && named.force_encoding('UTF-8').tr('\\', '/').delete_prefix('./').downcase
+      @soundfont = banks.find { |f| f.downcase == wanted } || banks.find { |f| !f.include?('/') }
     end
 
     # [[source path, name in the package]] for the profile's patch set and the extra preloads.
@@ -201,7 +213,7 @@ module PortalXP
           "textureScalingFactor": 1.0,
           // blend pixels when the screen shrinks them: otherwise whole rows of small text vanish
           "bitmapSmoothScalingDown": 1,
-#{fps_json}          // no path cache: the SD card (FAT) already matches names without case, and listing
+#{fps_json}#{midi_json}          // no path cache: the SD card (FAT) already matches names without case, and listing
           // thousands of files took minutes at start
           "pathCache": false,
           "preloadScript": #{JSON.generate(preloads)}
@@ -212,6 +224,10 @@ module PortalXP
     # Frame rate limit; without it the engine uses RGSS1's 40, which old games count frames by.
     def fps_json
       @fps ? "  \"fixedFramerate\": #{@fps},\n" : ''
+    end
+
+    def midi_json
+      soundfont ? "  \"midiSoundFont\": #{JSON.generate(soundfont)},\n" : ''
     end
 
     def install_runtime
@@ -238,6 +254,7 @@ module PortalXP
       r << "screen: #{w}x#{h}, height used #{@height}, scaling factor #{format('%.4f', factor)}"
       r << "frame rate limit: #{@fps || '40 (RGSS1 default)'}"
       r << "scripts: #{@game.sections.size} sections"
+      r << "sound bank for MIDI: #{soundfont || 'none in the game'}"
       r << "patches: #{patches.empty? ? 'none' : patches.map(&:last).join(', ')}"
       r << "files: #{included.size} (#{mib(size.call(included))}); left out #{excluded.size} (#{mib(size.call(excluded))})"
       excluded.first(20).each { |f| r << "  left out: #{f}" }

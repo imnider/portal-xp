@@ -57,6 +57,24 @@ class ConvertTest < Minitest::Test
     assert_includes File.read(pkg('portal-xp/convert-report.txt')), 'result: OK'
   end
 
+  # The bank for MIDI music goes along; other banks stay out.
+  def test_sound_bank
+    make_game
+    File.write(File.join(@game, 'Other.sf2'), 'b')
+    FileUtils.mkdir_p(File.join(@game, 'Audio'))
+    File.write(File.join(@game, 'Audio/Bank.sf2'), 'a')
+    _o, _e, st = convert('--id', 't')
+    assert st.success?
+    assert File.file?(pkg('Other.sf2'))
+    refute File.exist?(pkg('Audio/Bank.sf2'))
+    File.write(File.join(@game, 'mkxp.json'), "{\n  // \"midiSoundFont\": \"no.sf2\",\n  \"midiSoundFont\": \"audio/bank.sf2\",\n}")
+    out, = convert('--id', 't')
+    assert_includes out, 'sound bank for MIDI: Audio/Bank.sf2'
+    assert File.file?(pkg('Audio/Bank.sf2'))
+    refute File.exist?(pkg('Other.sf2'))
+    assert_includes File.read(pkg('mkxp.json')), '"midiSoundFont": "Audio/Bank.sf2"'
+  end
+
   def test_second_run_copies_only_changes
     make_game
     convert('--id', 't')

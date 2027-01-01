@@ -52,6 +52,14 @@ check_converter() {
     --id portal-xp-convert-test --patch-set tests/converter/patches --clean
   smoke converter "$ENGINE" convert --sd-dir "$OUT/convert/sd/portal-xp=portal-xp"
 }
+# MIDI player: on the PC with memory checks, then on the emulator (without sound: it has no DSP).
+check_midi() {
+  local a="$OUT/midi" m=engine/3ds/platform/midi g=portal-xp/game
+  ruby tests/midi/make-assets.rb --out-dir "$a"
+  g++ -std=c++14 -O1 -g -Wall -Wextra -fsanitize=address,undefined -I"$m" tests/midi/render.cpp "$m/midisynth.cpp" -o "$a/render"
+  ruby tests/midi/midi_test.rb "$a/render" "$a"
+  engine_smoke midi midi --sd-file "$a/bank.sf2=$g/bank.sf2" --sd-file "$a/tone.mid=$g/tone.mid"
+}
 # Local only, not part of "all": Essentials v21.1 from games/, walking on two maps.
 # essentials NAME RESULT PROBE...: converts a copy on the volume, because reading thousands of files
 # through a Windows mount is slow. The lock keeps checks that run together from copying at once.
@@ -90,8 +98,8 @@ fi
 if [ "${1:-}" = --body ]; then "check_$2"; exit; fi
 
 [ $# -gt 0 ] || set -- all
-[ "$*" != all ] || set -- hello engine render title tile converter
+[ "$*" != all ] || set -- hello engine render title tile converter midi
 for c in "$@"; do
-  case "$c" in hello|engine|render|title|tile|converter|map|session|doors|battle|leak|grass|attack) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
+  case "$c" in hello|engine|render|title|tile|converter|midi|map|session|doors|battle|leak|grass|attack) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
 done
 printf '%s\n' "$@" | xargs -P "${PX_CHECKS:-3}" -I{} bash "$0" --one {}
