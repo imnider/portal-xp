@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Engine check for the 3DS runtime (mkxp-z-3ds, run as customScript; no rendering checks yet):
 # RGSS classes, Zlib, fonts, Input, Graphics frame counting, platform. Writes the self-reporting
-# result to sdmc:/rmxp3ds/test/mkxp.txt (details in mkxp-results.txt).
+# result to sdmc:/portal-xp/test/mkxp.txt (details in mkxp-results.txt).
 results = []
-Dir.mkdir('sdmc:/rmxp3ds/test') unless Dir.exist?('sdmc:/rmxp3ds/test')
-log_path = 'sdmc:/rmxp3ds/test/mkxp-results.txt'
+Dir.mkdir('sdmc:/portal-xp/test') unless Dir.exist?('sdmc:/portal-xp/test')
+log_path = 'sdmc:/portal-xp/test/mkxp-results.txt'
 # Every line is appended at once (file closed after each), so a crash or freeze keeps what ran.
 log_line = lambda do |text|
   File.open(log_path, 'a') { |f| f.puts(text) }
   $stderr.puts(text)
 end
-File.write(log_path, "RMXP3DS_TEST mkxp RUNNING\n")
+File.write(log_path, "PORTALXP_TEST mkxp RUNNING\n")
 check = lambda do |name, ok, info = nil|
   results << format('check %s %s%s', name, ok ? 'ok' : 'FAILED', info ? " (#{info})" : '')
   log_line.call(results.last)
@@ -68,7 +68,7 @@ begin
   b = Bitmap.new(64, 32)
   check.call('bitmap', b.width == 64 && b.height == 32 && b.rect.width == 64)
   b.font.size = 22
-  sz = b.text_size('rmxp3ds')
+  sz = b.text_size('portal-xp')
   check.call('text_size', sz.width > 40 && sz.height > 10, "#{sz.width}x#{sz.height}")
   vp = Viewport.new(0, 0, 320, 240); vp.z = 5
   sp = Sprite.new(vp); sp.bitmap = b; sp.x = 10; sp.zoom_x = 2.0; sp.opacity = 128
@@ -111,6 +111,6 @@ rescue Exception => e
   check.call('exception', false, "#{e.class}: #{e.message} @ #{e.backtrace&.first}")
 end
 ok = results.none? { |l| l.include?('FAILED') }
-line = "RMXP3DS_TEST mkxp #{ok ? 'PASS' : 'FAIL'} checks=#{results.size}\n"
+line = "PORTALXP_TEST mkxp #{ok ? 'PASS' : 'FAIL'} checks=#{results.size}\n"
 log_line.call(line.chomp)
-File.write('sdmc:/rmxp3ds/test/mkxp.txt', line)
+File.write('sdmc:/portal-xp/test/mkxp.txt', line)

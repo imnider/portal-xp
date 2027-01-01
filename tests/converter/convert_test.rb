@@ -32,29 +32,29 @@ class ConvertTest < Minitest::Test
   end
 
   def pkg(rel = '')
-    File.join(@out, 'rmxp3ds/games/t', rel)
+    File.join(@out, 'portal-xp/games/t', rel)
   end
 
   def test_package_layout_and_report
     make_game
-    runtime = File.join(@tmp, 'mkxp-z.3dsx')
+    runtime = File.join(@tmp, 'engine.3dsx')
     File.write(runtime, 'app')
     out, err, st = convert('--id', 't', '--patch-set', File.join(REPO, 'tests/converter/patches'), '--runtime', runtime)
     assert st.success?, err + out
     assert File.file?(pkg('Data/Scripts.rxdata'))
-    assert File.file?(pkg('Graphics/Pictures/rmxp3ds-test.png'))
+    assert File.file?(pkg('Graphics/Pictures/portal-xp-test.png'))
     %w[Game.exe RGSS102E.dll Game.rxproj Audio/desktop.ini].each { |f| refute File.exist?(pkg(f)), f }
     conf = File.read(pkg('mkxp.json'))
     assert_includes conf, '"framebufferScalingFactor": 0.500000'
     refute_includes conf, 'fixedFramerate' # RGSS1 games count frames: keep the engine's 40
-    assert_includes conf, '"preloadScript": ["rmxp3ds/patches/00_marker.rb"]'
-    assert File.file?(pkg('rmxp3ds/patches/00_marker.rb'))
-    assert_equal 'app', File.read(File.join(@out, '3ds/rmxp3ds/mkxp-z.3dsx'))
+    assert_includes conf, '"preloadScript": ["portal-xp/patches/00_marker.rb"]'
+    assert File.file?(pkg('portal-xp/patches/00_marker.rb'))
+    assert_equal 'app', File.read(File.join(@out, '3ds/portal-xp/portal-xp.3dsx'))
     assert_includes out, 'profile: rmxp'
-    assert_includes out, 'Graphics/Autotiles/rmxp3ds-missing (Tilesets.rxdata #1)'
-    assert_includes out, 'Graphics/Tilesets/rmxp3ds-tiles.png: 256x1100'
+    assert_includes out, 'Graphics/Autotiles/portal-xp-missing (Tilesets.rxdata #1)'
+    assert_includes out, 'Graphics/Tilesets/portal-xp-tiles.png: 256x1100'
     assert_includes out, 'left out: Game.exe'
-    assert_includes File.read(pkg('rmxp3ds/convert-report.txt')), 'result: OK'
+    assert_includes File.read(pkg('portal-xp/convert-report.txt')), 'result: OK'
   end
 
   def test_second_run_copies_only_changes
@@ -80,10 +80,10 @@ class ConvertTest < Minitest::Test
     assert_includes err, '--out overlaps the game directory'
   end
 
-  # The game inside OUT/rmxp3ds (e.g. converting a package again into the same SD tree): --clean
+  # The game inside OUT/portal-xp (e.g. converting a package again into the same SD tree): --clean
   # would delete the game, so it is refused.
   def test_game_inside_the_package_tree_is_refused
-    inner = File.join(@out, 'rmxp3ds/games/t')
+    inner = File.join(@out, 'portal-xp/games/t')
     _o, e, s = Open3.capture3(RbConfig.ruby, MAKE_GAME, '--out', inner)
     assert s.success?, e
     _o, err, st = Open3.capture3(RbConfig.ruby, CONVERT, '--game', inner, '--out', @out, '--id', 't', '--clean')
@@ -98,8 +98,8 @@ class ConvertTest < Minitest::Test
     games = File.join(@tmp, 'games')
     _o, e, s = Open3.capture3(RbConfig.ruby, MAKE_GAME, '--out', File.join(games, 'foo'))
     assert s.success?, e
-    FileUtils.mkdir_p(File.join(@out, 'rmxp3ds'))
-    File.symlink(games, File.join(@out, 'rmxp3ds/games'))
+    FileUtils.mkdir_p(File.join(@out, 'portal-xp'))
+    File.symlink(games, File.join(@out, 'portal-xp/games'))
     _o, err, st = Open3.capture3(RbConfig.ruby, CONVERT, '--game', File.join(games, 'foo'), '--out', @out,
                                  '--id', 'foo', '--clean')
     assert_equal 1, st.exitstatus
@@ -122,17 +122,17 @@ class ConvertTest < Minitest::Test
   def test_stale_files_are_removed
     make_game
     convert('--id', 't')
-    File.delete(File.join(@game, 'Graphics/Pictures/rmxp3ds-test.png'))
+    File.delete(File.join(@game, 'Graphics/Pictures/portal-xp-test.png'))
     out, _e, st = convert('--id', 't')
     assert st.success?
     assert_includes out, 'removed 1 files'
-    refute File.exist?(pkg('Graphics/Pictures/rmxp3ds-test.png'))
+    refute File.exist?(pkg('Graphics/Pictures/portal-xp-test.png'))
     assert File.file?(pkg('mkxp.json'))
   end
 
   def test_names_differing_in_case_are_an_error
     make_game
-    FileUtils.cp(File.join(@game, 'Graphics/Pictures/rmxp3ds-test.png'), File.join(@game, 'Graphics/Pictures/RMXP3DS-test.png'))
+    FileUtils.cp(File.join(@game, 'Graphics/Pictures/portal-xp-test.png'), File.join(@game, 'Graphics/Pictures/PORTAL-XP-test.png'))
     out, _e, st = convert('--id', 't')
     assert_equal 1, st.exitstatus
     assert_includes out, 'names differ only in case'
@@ -149,16 +149,16 @@ class ConvertTest < Minitest::Test
   # Names in the data are UTF-8 bytes; the file index must match them (and fold case).
   def test_non_ascii_names_in_the_data
     make_game
-    FileUtils.cp(File.join(@game, 'Graphics/Pictures/rmxp3ds-test.png'), File.join(@game, 'Graphics/Tilesets/Pokémon.png'))
+    FileUtils.cp(File.join(@game, 'Graphics/Pictures/portal-xp-test.png'), File.join(@game, 'Graphics/Tilesets/Pokémon.png'))
     ts = Class.new { def initialize = (@tileset_name, @autotile_names = 'POKÉMON'.b, ['ÉCRAN']) }
-    Object.const_set(:RMXP3DSTilesetProbe, ts)
-    File.binwrite(File.join(@game, 'Data/Tilesets.rxdata'), Marshal.dump([nil, RMXP3DSTilesetProbe.new]))
+    Object.const_set(:PortalXPTilesetProbe, ts)
+    File.binwrite(File.join(@game, 'Data/Tilesets.rxdata'), Marshal.dump([nil, PortalXPTilesetProbe.new]))
     out, _e, st = convert('--id', 't', '--dry-run')
     assert st.success?
     refute_includes out, 'Graphics/Tilesets/POK'
     assert_includes out, 'Graphics/Autotiles/ÉCRAN (Tilesets.rxdata #1)'
   ensure
-    Object.send(:remove_const, :RMXP3DSTilesetProbe) if defined?(RMXP3DSTilesetProbe)
+    Object.send(:remove_const, :PortalXPTilesetProbe) if defined?(PortalXPTilesetProbe)
   end
 
   def test_symlink_outside_the_game_is_left_out
@@ -202,7 +202,7 @@ class ConvertTest < Minitest::Test
     conf = File.read(pkg('mkxp.json'))
     assert_includes conf, '"framebufferScalingFactor": 0.625000'
     assert_includes conf, '"fixedFramerate": 60'
-    %w[release_mode tilemap_renderer].each { |p| assert File.file?(pkg("rmxp3ds/patches/#{p}.rb")), p }
+    %w[release_mode tilemap_renderer].each { |p| assert File.file?(pkg("portal-xp/patches/#{p}.rb")), p }
   end
 
   def test_win32api_is_reported
@@ -222,20 +222,20 @@ class ConvertTest < Minitest::Test
       def _dump(_d) = 'abc'
     end
     cp = Class.new { def _dump(_d) = 'é'.encode('Windows-1252') }
-    Object.const_set(:RMXP3DSCp1252Probe, cp)
-    one = RMXP3DSCp1252Probe.new
+    Object.const_set(:PortalXPCp1252Probe, cp)
+    one = PortalXPCp1252Probe.new
     got = PortalXP::Data.load(Marshal.dump([one, one, 'x']))
     assert_same got[0], got[1] # object links in Ruby's order (dumped string's ivars first)
     assert_equal 'x', got[2]
-    Object.const_set(:RMXP3DSLoaderProbe, probe)
+    Object.const_set(:PortalXPLoaderProbe, probe)
     plain = Class.new { def initialize = (@v = [1, 'é', { a: 2.5 }]) }
-    Object.const_set(:RMXP3DSPlainProbe, plain)
-    raw = PortalXP::Data.load(Marshal.dump(RMXP3DSLoaderProbe.new))
+    Object.const_set(:PortalXPPlainProbe, plain)
+    raw = PortalXP::Data.load(Marshal.dump(PortalXPLoaderProbe.new))
     assert_instance_of PortalXP::Data::Raw, raw
-    assert_equal ['RMXP3DSLoaderProbe', 'abc'], [raw.class_name, raw.raw]
-    obj = PortalXP::Data.load(Marshal.dump([RMXP3DSPlainProbe.new] * 2))
+    assert_equal ['PortalXPLoaderProbe', 'abc'], [raw.class_name, raw.raw]
+    obj = PortalXP::Data.load(Marshal.dump([PortalXPPlainProbe.new] * 2))
     assert_same obj[0], obj[1]
-    assert_equal 'RMXP3DSPlainProbe', obj[0].class_name
+    assert_equal 'PortalXPPlainProbe', obj[0].class_name
     assert_equal [1, 'é', { 'a' => 2.5 }], obj[0][:v].map { |v| v.is_a?(Hash) ? v.transform_keys(&:to_s) : v }
     assert_equal Encoding::UTF_8, obj[0][:v][1].encoding
     assert_nil PortalXP::Data.load(Marshal.dump(nil))
@@ -254,13 +254,13 @@ class ConvertTest < Minitest::Test
     assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - t, :<, 5
     # symbol with encoding in a name position (Ruby 1.9+ non-ASCII struct member)
     st = Struct.new(:"ä")
-    Object.const_set(:RMXP3DSStructProbe, st)
-    assert_equal 1, PortalXP::Data.load(Marshal.dump(RMXP3DSStructProbe.new(1)))[:"ä"]
+    Object.const_set(:PortalXPStructProbe, st)
+    assert_equal 1, PortalXP::Data.load(Marshal.dump(PortalXPStructProbe.new(1)))[:"ä"]
   ensure
-    Object.send(:remove_const, :RMXP3DSLoaderProbe) if defined?(RMXP3DSLoaderProbe)
-    Object.send(:remove_const, :RMXP3DSPlainProbe) if defined?(RMXP3DSPlainProbe)
-    Object.send(:remove_const, :RMXP3DSCp1252Probe) if defined?(RMXP3DSCp1252Probe)
-    Object.send(:remove_const, :RMXP3DSStructProbe) if defined?(RMXP3DSStructProbe)
+    Object.send(:remove_const, :PortalXPLoaderProbe) if defined?(PortalXPLoaderProbe)
+    Object.send(:remove_const, :PortalXPPlainProbe) if defined?(PortalXPPlainProbe)
+    Object.send(:remove_const, :PortalXPCp1252Probe) if defined?(PortalXPCp1252Probe)
+    Object.send(:remove_const, :PortalXPStructProbe) if defined?(PortalXPStructProbe)
   end
 
   def test_cyclic_plugin_data

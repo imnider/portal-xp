@@ -9,7 +9,7 @@
 # DESCRIPTION
 #   Runs a self-reporting .3dsx in headless Azahar (azahar-headless) and checks its result file.
 #   Uses a fresh HOME (own Azahar config and virtual SD card) and creates
-#   sdmc:/rmxp3ds/test/autoexit so the app exits after reporting. Waits until
+#   sdmc:/portal-xp/test/autoexit so the app exits after reporting. Waits until
 #   sdmc:/PATH exists, prints it, and succeeds if a line matches REGEX (grep -E).
 #   Seeds .devcontainer/azahar/qt-config.ini if the repo has one.
 #   Exit codes: 0 pass, 1 fail (no match / timeout / emulator died), 2 usage error.
@@ -20,7 +20,7 @@
 #
 # OPTIONS
 #   --3dsx FILE        homebrew to boot
-#   --result PATH      result file, relative to the virtual SD root (e.g. rmxp3ds/test/hello.txt)
+#   --result PATH      result file, relative to the virtual SD root (e.g. portal-xp/test/hello.txt)
 #   --expect REGEX     extended regex a result line must match
 #   --timeout SEC      seconds to wait for the result file (default 120)
 #   --screenshot PNG   save a screenshot of the display when the result appears or on timeout
@@ -31,15 +31,15 @@
 #                      `target remote localhost:PORT`; the app waits for the debugger, so
 #                      raise --timeout; not combinable with a seeded [Debugging] group)
 #   --sd-dir SRC=DEST  copy directory SRC (recursively) to DEST on the virtual SD card (DEST
-#                      relative to its root, e.g. rmxp3ds/game); --sd-file copies come after it,
+#                      relative to its root, e.g. portal-xp/game); --sd-file copies come after it,
 #                      so they can replace single files; repeatable
 #   --sd-file SRC=DEST copy file SRC to DEST on the virtual SD card (DEST relative to its root,
-#                      e.g. rmxp3ds/test/bench.rb); repeatable
+#                      e.g. portal-xp/test/bench.rb); repeatable
 #   -h, --help         show this help
 #
 # EXAMPLE
 #   tests/smoke/azahar-smoke.sh --3dsx build/hello/hello.3dsx \
-#     --result rmxp3ds/test/hello.txt --expect '^RMXP3DS_TEST hello PASS' --screenshot hello.png
+#     --result portal-xp/test/hello.txt --expect '^PORTALXP_TEST hello PASS' --screenshot hello.png
 set -euo pipefail
 
 usage() {
@@ -90,8 +90,8 @@ claim_display() {
   local n=100
   while [ "$n" -lt 400 ]; do
     if [ ! -e "/tmp/.X11-unix/X$n" ] && [ ! -e "/tmp/.X$n-lock" ] \
-       && mkdir "/tmp/.rmxp3ds-smoke-X$n" 2>/dev/null; then
-      CLAIM="/tmp/.rmxp3ds-smoke-X$n"
+       && mkdir "/tmp/.portal-xp-smoke-X$n" 2>/dev/null; then
+      CLAIM="/tmp/.portal-xp-smoke-X$n"
       DISPLAY_NUM=":$n"
       return 0
     fi
@@ -139,8 +139,8 @@ trap cleanup EXIT
 
 AZ_HOME="$(mktemp -d)"
 SDMC="$AZ_HOME/.local/share/azahar-emu/sdmc"
-mkdir -p "$SDMC/rmxp3ds/test"
-: >"$SDMC/rmxp3ds/test/autoexit"
+mkdir -p "$SDMC/portal-xp/test"
+: >"$SDMC/portal-xp/test/autoexit"
 for spec in "${SD_DIRS[@]}"; do
   src="${spec%=*}" dest="${spec##*=}"
   mkdir -p "$SDMC/$dest"

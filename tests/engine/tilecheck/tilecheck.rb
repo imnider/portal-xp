@@ -1,22 +1,22 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Tile check for the 3DS runtime (mkxp-z-3ds, run as customScript): drives the native map
-# renderer RMXP3DSTileRenderer (docs/DECISIONS.md D17) with synthetic images from
+# renderer PortalXPTileRenderer (docs/DECISIONS.md D17) with synthetic images from
 # make-assets.rb (Graphics/Tilesets/tileset.png 256x1100, Graphics/Autotiles/autotile.png,
 # single.png and autotile192.png) and synthetic maps, then reads the screen back with
 # Graphics.snap_to_bitmap: tileset tiles (also beyond 1024 px in the source, and a partial last
 # row), block, single-tile and Essentials' 192 px autotiles and their frames, layer order,
 # priorities, bridges and reflective tiles against sprites by z, a later map overwriting with
 # blank tiles, scrolling, empty cells outside the map, tone, a tileset disposed while in use,
-# and use after dispose. Result in sdmc:/rmxp3ds/test/tile.txt (details tile-results.txt).
+# and use after dispose. Result in sdmc:/portal-xp/test/tile.txt (details tile-results.txt).
 results = []
-Dir.mkdir('sdmc:/rmxp3ds/test') unless Dir.exist?('sdmc:/rmxp3ds/test')
-log_path = 'sdmc:/rmxp3ds/test/tile-results.txt'
+Dir.mkdir('sdmc:/portal-xp/test') unless Dir.exist?('sdmc:/portal-xp/test')
+log_path = 'sdmc:/portal-xp/test/tile-results.txt'
 # Every line is appended at once (file closed after each), so a crash or freeze keeps what ran.
 log_line = lambda do |text|
   File.open(log_path, 'a') { |f| f.puts(text) }
   $stderr.puts(text)
 end
-File.write(log_path, "RMXP3DS_TEST tile RUNNING\n")
+File.write(log_path, "PORTALXP_TEST tile RUNNING\n")
 check = lambda do |name, ok, info = nil|
   results << format('check %s %s%s', name, ok ? 'ok' : 'FAILED', info ? " (#{info})" : '')
   log_line.call(results.last)
@@ -29,7 +29,7 @@ sprites = []
 
 begin
   vp = Viewport.new(0, 0, 640, 480)
-  r = RMXP3DSTileRenderer.new(vp)
+  r = PortalXPTileRenderer.new(vp)
   ts = Bitmap.new('Graphics/Tilesets/tileset')
   check.call('tileset_mega', ts.mega?, "#{ts.width}x#{ts.height}")
   h_ts = r.add_source(ts, 0, 0.25)
@@ -201,7 +201,7 @@ rescue Exception => e # rubocop:disable Lint/RescueException (MKXPError is not a
   check.call('exception', false, "#{e.class}: #{e.message} @ #{e.backtrace&.first}")
 end
 ok = results.none? { |l| l.include?('FAILED') }
-line = "RMXP3DS_TEST tile #{ok ? 'PASS' : 'FAIL'} checks=#{results.size}\n"
+line = "PORTALXP_TEST tile #{ok ? 'PASS' : 'FAIL'} checks=#{results.size}\n"
 log_line.call(line.chomp)
-File.write('sdmc:/rmxp3ds/test/tile.txt', line)
+File.write('sdmc:/portal-xp/test/tile.txt', line)
 240.times { Graphics.update }

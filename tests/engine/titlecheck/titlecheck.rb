@@ -4,17 +4,17 @@
 # game scripts): a full-screen title sprite, a command window with windowskin, three entries
 # and a cursor, faded in and out with Graphics.transition. Images come from make-assets.rb
 # (Graphics/Titles/title.png, Graphics/Windowskins/windowskin.png). The screen is read back
-# with Graphics.snap_to_bitmap. Result in sdmc:/rmxp3ds/test/title.txt (details
+# with Graphics.snap_to_bitmap. Result in sdmc:/portal-xp/test/title.txt (details
 # title-results.txt).
 results = []
-Dir.mkdir('sdmc:/rmxp3ds/test') unless Dir.exist?('sdmc:/rmxp3ds/test')
-log_path = 'sdmc:/rmxp3ds/test/title-results.txt'
+Dir.mkdir('sdmc:/portal-xp/test') unless Dir.exist?('sdmc:/portal-xp/test')
+log_path = 'sdmc:/portal-xp/test/title-results.txt'
 # Every line is appended at once (file closed after each), so a crash or freeze keeps what ran.
 log_line = lambda do |text|
   File.open(log_path, 'a') { |f| f.puts(text) }
   $stderr.puts(text)
 end
-File.write(log_path, "RMXP3DS_TEST title RUNNING\n")
+File.write(log_path, "PORTALXP_TEST title RUNNING\n")
 check = lambda do |name, ok, info = nil|
   results << format('check %s %s%s', name, ok ? 'ok' : 'FAILED', info ? " (#{info})" : '')
   log_line.call(results.last)
@@ -90,8 +90,8 @@ rescue Exception => e
   check.call('exception', false, "#{e.class}: #{e.message} @ #{e.backtrace&.first}")
 end
 ok = results.none? { |l| l.include?('FAILED') }
-line = "RMXP3DS_TEST title #{ok ? 'PASS' : 'FAIL'} checks=#{results.size}\n"
+line = "PORTALXP_TEST title #{ok ? 'PASS' : 'FAIL'} checks=#{results.size}\n"
 log_line.call(line.chomp)
-File.write('sdmc:/rmxp3ds/test/title.txt', line)
+File.write('sdmc:/portal-xp/test/title.txt', line)
 240.times { objs[1].update if objs; Graphics.update } # keep the scene on screen for the screenshot
-$rmxp3ds_title_scene = objs # used by tools/hw3/hw3.rb (frame times on this scene)
+$portal_xp_title_scene = objs # used by tools/hw3/hw3.rb (frame times on this scene)

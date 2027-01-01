@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Writes the SD card package of a game: OUT/rmxp3ds/games/<id>/ with the game's files (without
+# Writes the SD card package of a game: OUT/portal-xp/games/<id>/ with the game's files (without
 # PC-only files), mkxp.json for the 3DS runtime, the profile's patch set and the report; and the
-# runtime app in OUT/3ds/rmxp3ds/ if given.
+# runtime app in OUT/3ds/portal-xp/ if given.
 require 'digest'
 require 'fileutils'
 require 'json'
@@ -15,8 +15,8 @@ module PortalXP
     # game's own mkxp.json (replaced), MIDI soundfonts (the engine has no MIDI yet), OS litter.
     EXCLUDE_EXT = %w[.exe .dll .url .lnk .rxproj .sf2].freeze
     EXCLUDE_NAMES = %w[mkxp.json thumbs.db desktop.ini .ds_store].freeze
-    EXCLUDE_DIRS = %w[.git __macosx rmxp3ds].freeze # rmxp3ds/: our own files in the package
-    # Name of the file in the package's rmxp3ds/ that records which game directory it came from.
+    EXCLUDE_DIRS = %w[.git __macosx portal-xp].freeze # portal-xp/: our own files in the package
+    # Name of the file in the package's portal-xp/ that records which game directory it came from.
     SOURCE_FILE = 'source.txt'
     # Image height up to which the RGSS Tilemap of the runtime still draws a tileset.
     RGSS_TILESET_HEIGHT = 1300
@@ -37,7 +37,7 @@ module PortalXP
     end
 
     def dest
-      File.join(@opts[:out], 'rmxp3ds', 'games', @id)
+      File.join(@opts[:out], 'portal-xp', 'games', @id)
     end
 
     # Validates; writes the package unless there are errors (or dry_run). Returns true on success.
@@ -54,14 +54,14 @@ module PortalXP
       check_source
       removed = remove_stale(included)
       copied = copy_files(included)
-      FileUtils.mkdir_p(File.join(dest, 'rmxp3ds'))
-      File.write(File.join(dest, 'rmxp3ds', SOURCE_FILE), "#{@game.dir}\n")
+      FileUtils.mkdir_p(File.join(dest, 'portal-xp'))
+      File.write(File.join(dest, 'portal-xp', SOURCE_FILE), "#{@game.dir}\n")
       preload_paths = install_preloads(patches)
       File.write(File.join(dest, 'mkxp.json'), mkxp_json(preload_paths))
       @report << "copied #{copied} of #{included.size} files (others unchanged since the last run)"
       @report << "removed #{removed} files no longer in the game" if removed.positive?
       install_runtime
-      File.write(File.join(dest, 'rmxp3ds', 'convert-report.txt'), "#{@report.join("\n")}\n")
+      File.write(File.join(dest, 'portal-xp', 'convert-report.txt'), "#{@report.join("\n")}\n")
       true
     end
 
@@ -75,12 +75,12 @@ module PortalXP
     end
 
     # Refuses an output that overlaps the game: the package inside the game, or the game inside
-    # the directory the converter writes (OUT/rmxp3ds). Directories are compared by identity
+    # the directory the converter writes (OUT/portal-xp). Directories are compared by identity
     # (device and inode), which also covers symbolic links, case-insensitive file systems and
-    # bind mounts. Symbolic links inside OUT/rmxp3ds/games/ID's path are refused outright.
+    # bind mounts. Symbolic links inside OUT/portal-xp/games/ID's path are refused outright.
     def check_paths
       out = File.expand_path(@opts[:out])
-      writes = File.join(out, 'rmxp3ds')
+      writes = File.join(out, 'portal-xp')
       [writes, File.join(writes, 'games'), dest].each do |p|
         raise ConvertError, "#{p} is a symbolic link; the package path must be real directories" if File.symlink?(p)
       end
@@ -88,7 +88,7 @@ module PortalXP
                 parents(deepest_existing(dest)).any? { |p| File.identical?(p, @game.dir) }
       return unless overlap
       raise ConvertError, '--out overlaps the game directory (the package must be outside the game, and the ' \
-                          'game outside OUT/rmxp3ds)'
+                          'game outside OUT/portal-xp)'
     end
 
     # The path and all its parents up to the root.
@@ -105,7 +105,7 @@ module PortalXP
 
     # A package directory belongs to one game: refuse another game's package unless --clean.
     def check_source
-      marker = File.join(dest, 'rmxp3ds', SOURCE_FILE)
+      marker = File.join(dest, 'portal-xp', SOURCE_FILE)
       return unless File.file?(marker)
       source = File.read(marker, encoding: 'UTF-8').chomp("\n")
       return if source == @game.dir
@@ -134,10 +134,10 @@ module PortalXP
         raise ConvertError, "patch set #{dir} of profile #{@game.profile[:id]}: no *.rb files" if set == 'auto'
         raise ArgumentsError, "--patch-set #{dir}: no *.rb files"
       end
-      list = patches.map { |p| [p, "rmxp3ds/patches/#{File.basename(p)}"] }
+      list = patches.map { |p| [p, "portal-xp/patches/#{File.basename(p)}"] }
       Array(@opts[:preloads]).each_with_index do |p, i|
         raise ArgumentsError, "--preload #{p}: not found" unless File.file?(p)
-        list << [p, format('rmxp3ds/preload/%02d_%s', i, File.basename(p))]
+        list << [p, format('portal-xp/preload/%02d_%s', i, File.basename(p))]
       end
       list
     end
@@ -158,12 +158,12 @@ module PortalXP
 
     # Deletes files of an earlier run that are no longer in the game (or now left out, or now
     # spelled in another case: FAT would hold only one of them). Our own files (mkxp.json,
-    # rmxp3ds/) stay. Runs before the copy, so on a case-insensitive file system the file
+    # portal-xp/) stay. Runs before the copy, so on a case-insensitive file system the file
     # deleted for its old spelling is copied again. Returns the count.
     def remove_stale(included)
       keep = included.to_h { |f| [f, true] }
       stale = Dir.glob('**/*', File::FNM_DOTMATCH, base: dest).select do |f|
-        next false if f == 'mkxp.json' || f == 'rmxp3ds' || f.start_with?('rmxp3ds/')
+        next false if f == 'mkxp.json' || f == 'portal-xp' || f.start_with?('portal-xp/')
         (File.file?(File.join(dest, f)) || File.symlink?(File.join(dest, f))) && !keep[f]
       end
       stale.each { |f| File.delete(File.join(dest, f)) }
@@ -177,8 +177,8 @@ module PortalXP
     end
 
     def install_preloads(patches)
-      FileUtils.rm_rf(File.join(dest, 'rmxp3ds', 'patches'))
-      FileUtils.rm_rf(File.join(dest, 'rmxp3ds', 'preload'))
+      FileUtils.rm_rf(File.join(dest, 'portal-xp', 'patches'))
+      FileUtils.rm_rf(File.join(dest, 'portal-xp', 'preload'))
       patches.map do |src, rel|
         FileUtils.mkdir_p(File.dirname(File.join(dest, rel)))
         FileUtils.cp(src, File.join(dest, rel))
@@ -214,10 +214,10 @@ module PortalXP
 
     def install_runtime
       return unless @opts[:runtime]
-      dir = File.join(@opts[:out], '3ds', 'rmxp3ds')
+      dir = File.join(@opts[:out], '3ds', 'portal-xp')
       FileUtils.mkdir_p(dir)
-      FileUtils.cp(@opts[:runtime], File.join(dir, 'mkxp-z.3dsx'))
-      @report << "runtime: #{@opts[:runtime]} -> 3ds/rmxp3ds/mkxp-z.3dsx"
+      FileUtils.cp(@opts[:runtime], File.join(dir, 'portal-xp.3dsx'))
+      @report << "runtime: #{@opts[:runtime]} -> 3ds/portal-xp/portal-xp.3dsx"
     end
 
     def mib(bytes)
@@ -231,7 +231,7 @@ module PortalXP
       r = @report
       r << "portal-xp-convert report for #{@game.title.dup.force_encoding('UTF-8').scrub('?')}"
       r << "game: #{@game.dir}"
-      r << (@dry_run ? "package (dry run, nothing written): rmxp3ds/games/#{@id}/" : "package: #{dest} (SD card: rmxp3ds/games/#{@id}/)")
+      r << (@dry_run ? "package (dry run, nothing written): portal-xp/games/#{@id}/" : "package: #{dest} (SD card: portal-xp/games/#{@id}/)")
       r << "profile: #{@game.profile[:id]} (#{@game.profile[:name]})"
       r << "screen: #{w}x#{h}, height used #{@height}, scaling factor #{format('%.4f', factor)}"
       r << "frame rate limit: #{@fps || '40 (RGSS1 default)'}"
@@ -244,7 +244,7 @@ module PortalXP
       unless large.empty?
         r << "images over #{Validator::TEXTURE_LIMIT} px: #{large.size} (drawn from CPU memory, slower)"
         large.each { |f, iw, ih| r << "  #{f}: #{iw}x#{ih}" }
-        if patches.none? { |_src, rel| rel.start_with?('rmxp3ds/patches/') }
+        if patches.none? { |_src, rel| rel.start_with?('portal-xp/patches/') }
           large.select { |f, _iw, ih| f.downcase.start_with?('graphics/tilesets/') && ih > RGSS_TILESET_HEIGHT }.each do |f, _iw, ih|
             v.findings << Finding.new(:warning, "#{f}: tileset #{ih} px tall; the RGSS Tilemap of the runtime " \
                                                 'draws up to about 1300 px (needs a patch set with the native renderer)')

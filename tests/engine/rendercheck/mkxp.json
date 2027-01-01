@@ -2,7 +2,7 @@
 // mkxp-z-3ds config (JSON5) for the render check: RGSS1, run rendercheck.rb.
 {
   "rgssVersion": 1,
-  // rmxp3ds D15: render the game screen at 3DS height (640x480 -> 320x240), bitmaps at full size
+  // portal-xp D15: render the game screen at 3DS height (640x480 -> 320x240), bitmaps at full size
   "enableHires": true,
   "framebufferScalingFactor": 0.5,
   "textureScalingFactor": 1.0,
