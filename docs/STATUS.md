@@ -7,17 +7,16 @@ numbers in [PERFORMANCE.md](PERFORMANCE.md).
 **Updated:** 2027-01-01 · **Phase:** 2, full loop · **Branch:** `feat/session-probe`, engine `fix/first-play-session` (PR #6)
 
 ## Now
-Fifth play session (11 minutes): the map stays right and a Pokémon was caught, but the bag in battle ended
-up black again. Textures on the map had grown from 11 to 33 MB. **The cause of the growth is not known:**
-`check leak` plays battles, menus, a capture and whole maps in the emulator and does not show it. Done
-anyway, for any game, described in [MEMORY.md](MEMORY.md) and on the SD card:
-- Unused textures are packed into the heap when one does not fit, and come back when needed. With 24 MB
-  taken away, `check battle` passes; the version of the fifth session fails with the console's messages.
-- The map tile atlas is bounded.
+Sixth play session (11 minutes): nothing black, but the game closed in a battle when an attack was chosen.
+Two causes, both reproduced in the emulator and fixed, described in [MEMORY.md](MEMORY.md):
+- **The crash:** loading the attack's image needed a block of 2 MB, and the heap had that much only in
+  pieces. Images are now loaded 32 rows at a time (`check engine`).
+- **The growth of textures:** Essentials never frees the grass animation when two play at the same time.
+  Patch `animation_references` (`check grass`).
 
 ## Next
-1. The owner plays 10 minutes or more. `session-log.txt` now lists, every minute, the bitmaps still alive
-   and the code that made them: find what grows and fix it.
+1. The owner plays again. In `session-log.txt`, "copied 768x384" must not pile up and textures on the map
+   should stay near 10 MB.
 2. Then merge engine PR #6, bump the submodule, merge this branch.
 3. 33 music files of Essentials are MIDI, which the engine cannot play. The converter will render them to
    Ogg for any game, in the converted copy only. It needs a soundfont with a license that allows it.
@@ -36,4 +35,4 @@ anyway, for any game, described in [MEMORY.md](MEMORY.md) and on the SD card:
   A fresh kit has no compiled data (`Data/*.dat`), and the converter refuses it with an explanation.
 
 ## Waiting for the owner
-The sixth play session: 10 minutes or more, with several houses, battles and the bag.
+The seventh play session: 10 minutes or more, with grass, battles, several attacks and the bag.

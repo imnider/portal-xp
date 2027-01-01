@@ -158,7 +158,7 @@ begin
   [copy, part].each(&:dispose)
   check.call('packed_images', same_raw && same_pixels && same_blt && same_clone,
              "raw #{same_raw}, pixels #{same_pixels}, blt #{same_blt}, clone #{same_clone}")
-  # more textures than linear memory holds (60 of 1 MB in 44): the ones not in use are put away, and every
+  # more textures than linear memory holds (60 of 1 MB in 40): the ones not in use are put away, and every
   # one must come back with its pixels, for reading and for drawing
   many = Array.new(60) do |i|
     bmp = Bitmap.new(512, 512)
@@ -193,6 +193,33 @@ begin
   sizes = PortalXPProfile.texture_sizes
   check.call('textures_put_away', wrong.empty? && sizes[/(\d+) so far/, 1].to_i > 0, "#{wrong.first(6).join(', ')} (#{wrong.size} wrong), #{sizes[0, 60]}")
   [spr, *many].each(&:dispose)
+  # fragmented heap: an attack animation needs 2 MB as RGBA, and after a while of play the heap has that
+  # much only in pieces. Blocks of 512 KB fill it, then every second one goes.
+  sheet = Bitmap.new(960, 576)
+  sheet.fill_rect(0, 0, 960, 576, red)
+  sheet.fill_rect(900, 500, 20, 20, Color.new(0, 0, 255))
+  sheet.to_file('Pics/sheet.png')
+  sheet.dispose
+  blocks = []
+  begin
+    blocks << ("\1" * (512 << 10)) while blocks.size < 200
+  rescue NoMemoryError
+    nil # full
+  end
+  full = PortalXPProfile.read
+  blocks.each_with_index { |s, i| s.clear if i.odd? && i < 24 }
+  room = PortalXPProfile.read['heap_free_kb']
+  loaded = begin
+    bmp = Bitmap.new('Pics/sheet')
+    c = bmp.get_pixel(910, 510)
+    good = [c.red, c.green, c.blue].map(&:round) == [0, 0, 255] && bmp.get_pixel(5, 570).red.round == 255
+    bmp.dispose
+    good
+  rescue StandardError, NoMemoryError => e
+    e.message
+  end
+  blocks.each(&:clear)
+  check.call('image_with_fragmented_heap', loaded == true, "#{blocks.size} blocks, full at #{full['heap_used_kb']} + #{full['heap_free_kb']} of #{full['heap_total_kb']} KiB, #{room} free in pieces: #{loaded}")
   # fragmented texture memory: with every second small bitmap gone there is room for a large one only
   # after moving the others, which must keep their pixels
   free = -> { PortalXPProfile.read['linear_free_kb'] }

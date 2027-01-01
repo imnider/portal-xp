@@ -203,7 +203,7 @@ class ConvertTest < Minitest::Test
     assert_includes conf, '"framebufferScalingFactor": 0.625000'
     assert_includes conf, '"bitmapSmoothScalingDown": 1'
     assert_includes conf, '"fixedFramerate": 60'
-    %w[release_mode tilemap_renderer].each { |p| assert File.file?(pkg("portal-xp/patches/#{p}.rb")), p }
+    %w[animation_references release_mode tilemap_renderer].each { |p| assert File.file?(pkg("portal-xp/patches/#{p}.rb")), p }
   end
 
   def test_win32api_is_reported

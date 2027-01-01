@@ -125,7 +125,7 @@ module PortalXPSession
       lines = [format('%8.2f s  totals: images %d, animations %d, live objects %d', now, @totals[:image],
                       @totals[:animation], GC.stat(:heap_live_slots))]
       prof = PortalXPProfile.read
-      lines << format('  memory: heap used %d KiB, free %d | linear free %d | textures %d, VRAM %d', *%w[heap_used_kb heap_free_kb linear_free_kb tex_linear_kb tex_vram_kb].map { |k| prof[k] })
+      lines << format('  memory: heap used %d of %d KiB, free %d | linear free %d | textures %d, VRAM %d', *%w[heap_used_kb heap_total_kb heap_free_kb linear_free_kb tex_linear_kb tex_vram_kb].map { |k| prof[k] })
       lines << "  textures: #{PortalXPProfile.texture_sizes[0, 260]}"
       if now - (@live_at ||= now - LIVE_S) >= LIVE_S
         @live_at = now
