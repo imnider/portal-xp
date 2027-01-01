@@ -279,6 +279,10 @@ begin
   end
   filler.each(&:dispose)
   blocks.each(&:clear)
+  again = Bitmap.new('Pics/tallsheet') # with memory again: whole, also when parts were missing before
+  whole_again = (0...36).all? { |k| again.get_pixel(5, k * 32).blue.round == k * 7 && again.get_pixel(5, k * 32).alpha.round == 255 }
+  again.dispose
+  check.call('no_gaps_kept', whole_again)
   # a full heap is not the end: Ruby goes on in linear memory, also when a block grows, and gives it back
   linear = PortalXPProfile.read['linear_free_kb']
   more = Array.new(200) { |i| (i % 250).chr * (50 << 10) }

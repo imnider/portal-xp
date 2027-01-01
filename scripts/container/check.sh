@@ -24,7 +24,7 @@ engine_smoke() {
 }
 
 check_hello() { smoke hello dist/hello.3dsx hello; }
-check_engine() { engine_smoke engine mkxp; }
+check_engine() { engine_smoke engine mkxp --allow-lost-images; } # fills the memory on purpose
 check_render() {
   ruby tests/engine/rendercheck/make-transmap.rb --out "$OUT/trans-map.png"
   engine_smoke render render --sd-file "$OUT/trans-map.png=portal-xp/game/trans-map.png"

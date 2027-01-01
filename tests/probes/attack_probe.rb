@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Portal XP attack probe: an mkxp-z preloadScript for the emulator check of Essentials v21.1. Plays the
-# attack animations with the largest images (960x1152, thousands of colors, 60 sprites) in a battle,
-# with the heap as after a long session: 12 MB free, in pieces of 64 KB. FAILs on any error or if the
+# attack animations with the largest images and one with a recolored image (960x1152, thousands of colors, 60 sprites) in a battle,
+# attack animations with the largest images (960x1152, thousands of colors, 60 sprites) and one with a
+# recolored image in a battle,
 # textures grow too much. Results: sdmc:/portal-xp/test/attack.txt and attack-*.png (game content, keep it
 # out of the repo).
 module PortalXPAttack
   TEST_DIR = 'sdmc:/portal-xp/test'
-  MOVES = %i[FOCUSENERGY MORNINGSUN EXPLOSION SILVERWIND].freeze
+  MOVES = %i[FOCUSENERGY MORNINGSUN EXPLOSION SILVERWIND DRAGONBREATH].freeze
   MAX_GROWTH_KB = 12_288
 
   @lines = []
@@ -74,7 +75,7 @@ module PortalXPAttack
         image&.dispose
         @lines << format('  %s %s: %.1f s, %d frames, textures %d KiB, at most %d more', move, loaded ? "#{graphic} loaded" : 'cold', System.uptime - t, @frames, before, @peak - before)
         return finish("FAIL #{move} took #{@peak - before} KiB of textures") if @peak - before > MAX_GROWTH_KB
-        return finish("FAIL #{move} was not shown") if @frames < 12
+        return finish("FAIL #{move} was not shown") if @frames < (move == :DRAGONBREATH ? 4 : 12) # half a second long
       end
       finish('PASS')
     rescue StandardError, NoMemoryError, SDLError, MKXPError => e

@@ -98,6 +98,9 @@ case "$cmd" in
     for name in mkxp-stderr.txt mkxp-stderr-previous.txt; do # engine log of the last two runs
       curl -fsS --connect-timeout 10 -o "$dest/$name" "$card/$name" || true
     done
+    if grep -hE '^gl3ds: (out of|BUG|C3D_|texture larger|feedback)|^out of memory: ' "$dest"/mkxp-stderr*.txt; then
+      echo "px: the engine lost images or textures (above)" >&2
+    fi
     echo "saved to $dest" ;;
   shell) in_container -it -- bash ;;
   run) in_container -- "$@" ;;

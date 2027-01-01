@@ -53,6 +53,9 @@ For any image of any size:
   sheets of that size. Such bitmaps now stay in main memory like those over 1024 px. Sprites take a texture for
   the cell they show, planes and transitions one for the whole image. Dragon Breath needs 0.3 MB of textures
   instead of 10.
+- **Lost images are failures**: every check fails when the engine reports an image or texture it could not show whole
+  (`--allow-lost-images` in `azahar-smoke.sh` for the one that fills the memory on purpose), and `scripts/px logs`
+  prints those of a console session. An image read with parts missing is not kept for the next time.
 - **No room anywhere** (`PackedImage::allowGaps`): after freeing caches and collecting garbage, strips that
   do not fit are transparent and `mkxp-stderr.txt` says so. The game goes on.
 

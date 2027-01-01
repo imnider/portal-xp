@@ -4,6 +4,7 @@
 # SYNOPSIS
 #   tests/smoke/azahar-smoke.sh --3dsx FILE --result PATH --expect REGEX
 #                               [--timeout SEC] [--screenshot PNG] [--display :N] [--keep-home]
+#                               [--allow-lost-images]
 #                               [--sd-file SRC=DEST]... [--sd-dir SRC=DEST]... [--gdb PORT]
 #
 # DESCRIPTION
@@ -27,6 +28,8 @@
 #   --display :N       X display (default: the first free one from :100; an existing X server on
 #                      the given display is reused and not stopped)
 #   --keep-home        keep the temporary HOME (Azahar logs, virtual SD) and print its path
+#   --allow-lost-images  do not fail when the engine reports an image or texture it could not show whole
+#                      (for checks that fill the memory on purpose)
 #   --gdb PORT         enable Azahar's GDB stub on PORT (connect arm-none-eabi-gdb with
 #                      `target remote localhost:PORT`; the app waits for the debugger, so
 #                      raise --timeout; not combinable with a seeded [Debugging] group)
@@ -47,7 +50,7 @@ usage() {
 }
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
-FILE="" RESULT="" EXPECT="" TIMEOUT=120 SHOT="" KEEP=0 GDB_PORT=""
+FILE="" RESULT="" EXPECT="" TIMEOUT=120 SHOT="" KEEP=0 GDB_PORT="" ALLOW_LOST=0
 SD_FILES=()
 SD_DIRS=()
 DISPLAY_NUM=""
@@ -60,6 +63,7 @@ while [ $# -gt 0 ]; do
     --screenshot) SHOT="${2:?--screenshot needs a value}"; shift 2 ;;
     --display) DISPLAY_NUM="${2:?--display needs a value}"; shift 2 ;;
     --keep-home) KEEP=1; shift ;;
+    --allow-lost-images) ALLOW_LOST=1; shift ;;
     --gdb) GDB_PORT="${2:?--gdb needs a port}"; shift 2
       case "$GDB_PORT" in ''|*[!0-9]*) echo "azahar-smoke.sh: --gdb PORT must be a number" >&2; exit 2 ;; esac ;;
     --sd-file)
@@ -208,5 +212,12 @@ if grep -Eq -- "$EXPECT" "$SDMC/$RESULT"; then
   status=0
 else
   echo "azahar-smoke.sh: FAIL (no line matches $EXPECT)" >&2
+fi
+# A black or missing image does not stop a game, so its own result can be a PASS
+LOST='^gl3ds: (out of|BUG|C3D_|texture larger|feedback)|^out of memory: '
+if [ "$ALLOW_LOST" = 0 ] && lost="$(grep -E "$LOST" "$SDMC/portal-xp/mkxp-stderr.txt" 2>/dev/null)"; then
+  echo "azahar-smoke.sh: FAILED, images or textures were lost:" >&2
+  printf '%s\n' "$lost" | sort | uniq -c | head -10 >&2
+  status=1
 fi
 exit "$status"
