@@ -16,5 +16,8 @@
 # Console logs and captures (local only)
 /console-results/
 
+# Your own settings (console address)
+/.px.local
+
 .DS_Store
 *.log

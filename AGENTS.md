@@ -3,6 +3,10 @@
 Load the `working-style` skill first if it is available. Read [docs/ROADMAP.md](docs/ROADMAP.md)
 for the current phase and [docs/DECISIONS.md](docs/DECISIONS.md) before changing direction.
 
+[docs/STATUS.md](docs/STATUS.md) says what is in progress and what comes next. Read it first, and after
+every context compaction. Update it in the same commit whenever a step finishes, the plan changes, or
+you start waiting for someone, and before any long task. It is public: no personal data.
+
 ## Commands
 Everything runs in the development image through `scripts/px` (Git Bash on Windows).
 
@@ -10,9 +14,11 @@ Everything runs in the development image through `scripts/px` (Git Bash on Windo
 |---|---|
 | Build everything / one target | `scripts/px build` / `scripts/px build engine` |
 | All emulator checks / one | `scripts/px check` / `scripts/px check render` |
+| Convert a game into `dist/sd` | `scripts/px convert games/essentials-v21.1` |
+| Real game walking on maps (local) | `scripts/px check map` |
 | Lint scripts | `scripts/px lint` |
-| Send to console | `scripts/px send IP dist/hello.3dsx` |
-| Fetch console results | `scripts/px logs IP` |
+| Send to console | `scripts/px send dist/hello.3dsx` (address in `.px.local`) |
+| Fetch console results | `scripts/px logs` |
 
 Build output is on the Docker volume `portal-xp-build` (`/px-build`); finished apps are copied to
 `dist/`. Logs are in `/px-build/logs/` (`scripts/px run cat /px-build/logs/build-ruby.log`).

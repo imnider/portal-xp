@@ -7,6 +7,7 @@ set -euo pipefail
 
 OUT=/px-build
 ENGINE=dist/mkxp-z.3dsx
+ESSENTIALS=games/essentials-v21.1
 mkdir -p "$OUT/logs" dist/checks
 
 # smoke NAME APP RESULT [ARG...]: RESULT is the name the app reports under.
@@ -43,6 +44,25 @@ check_tile() {
     --sd-file "$a/autotile192.png=$g/Autotiles/autotile192.png"
 }
 
+# Converter: host tests, then a converted synthetic game booted from the games directory.
+check_converter() {
+  ruby tests/converter/convert_test.rb
+  ruby tests/fixtures/make-rmxp-game.rb --out "$OUT/convert/game"
+  ruby converter/portal-xp-convert --game "$OUT/convert/game" --out "$OUT/convert/sd" \
+    --id portal-xp-convert-test --patch-set tests/converter/patches --clean
+  smoke converter "$ENGINE" convert --sd-dir "$OUT/convert/sd/rmxp3ds=rmxp3ds"
+}
+# Local only, not part of "all": Essentials v21.1 from games/, walking on two maps.
+check_map() {
+  [ -f "$ESSENTIALS/Game.ini" ] || { echo "$ESSENTIALS: no game there"; return 1; }
+  # Work on a copy on the volume: reading thousands of files through a Windows mount is slow.
+  mkdir -p "$OUT/map/game"
+  cp -ru --preserve=timestamps "$ESSENTIALS/." "$OUT/map/game/"
+  ruby converter/portal-xp-convert --game "$OUT/map/game" --out "$OUT/map/sd" --id essentials \
+    --preload tests/probes/map_probe.rb
+  smoke map "$ENGINE" realmap --sd-dir "$OUT/map/sd/rmxp3ds=rmxp3ds" --timeout 600
+}
+
 if [ "${1:-}" = --one ]; then
   start=$SECONDS log="$OUT/logs/check-$2.log"
   if bash "$0" --body "$2" >"$log" 2>&1; then
@@ -55,8 +75,8 @@ fi
 if [ "${1:-}" = --body ]; then "check_$2"; exit; fi
 
 [ $# -gt 0 ] || set -- all
-[ "$*" != all ] || set -- hello engine render title tile
+[ "$*" != all ] || set -- hello engine render title tile converter
 for c in "$@"; do
-  case "$c" in hello|engine|render|title|tile) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
+  case "$c" in hello|engine|render|title|tile|converter|map) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
 done
 printf '%s\n' "$@" | xargs -P "${PX_CHECKS:-3}" -I{} bash "$0" --one {}
