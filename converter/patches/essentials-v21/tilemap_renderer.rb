@@ -92,6 +92,7 @@ module PortalXP
         entry[1] += 1 # also revives an entry waiting for release_unused (map transfers)
         return
       end
+      release_unused(large_only: true) # the last map's tileset and the next one may not fit together
       bitmap, own = load_bitmap(kind, name)
       seconds = AUTOTILE_SECONDS
       seconds = Regexp.last_match(1).to_i / 20.0 if kind == :autotile && name[/\[\s*(\d+)\s*\]\s*$/]
@@ -130,9 +131,9 @@ module PortalXP
 
     # Releases sources nobody uses any more, once per frame: a map transfer removes and re-adds
     # the same tileset, which then stays in the atlas instead of being decoded again.
-    def release_unused
+    def release_unused(large_only: false)
       @sources.delete_if do |_key, entry|
-        next false if entry[1] > 0
+        next false if entry[1] > 0 || (large_only && !entry[2])
 
         @native.remove_source(entry[0])
         entry[2]&.dispose

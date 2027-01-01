@@ -119,6 +119,22 @@ begin
   end
   check.call('find_files', [first.width, second.width, exact.width] == [8, 16, 16] && missing != 'found',
              "#{first.width} #{second.width} #{exact.width} #{missing}")
+  # images over 1024 px stay in main memory and bitmaps of the same file share it: a change to one
+  # must not show in the others, nor in a bitmap loaded later
+  tall = Bitmap.new(32, 2048)
+  tall.fill_rect(0, 0, 32, 2048, red)
+  tall.to_file('Pics/tall.png')
+  tall.dispose
+  one, two = Array.new(2) { Bitmap.new('Pics/tall') }
+  one.fill_rect(0, 0, 32, 2048, Color.new(0, 0, 255))
+  two.set_pixel(1, 1, Color.new(0, 255, 0))
+  three = Bitmap.new('Pics/tall')
+  colors = [one, two, three].map { |bmp| c = bmp.get_pixel(1, 1); [c.red, c.green, c.blue].map(&:round) }
+  [one, two].each(&:dispose)
+  after = three.get_pixel(5, 2000).red.round
+  three.dispose
+  check.call('shared_large_images', colors == [[0, 0, 255], [0, 255, 0], [255, 0, 0]] && after == 255,
+             "#{colors.inspect} #{after}")
   f0 = Graphics.frame_count
   t0 = Time.now
   30.times { Graphics.update; Input.update }
