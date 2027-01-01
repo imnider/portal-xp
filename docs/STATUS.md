@@ -4,7 +4,7 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/faster-images`, engine `perf/image-loading`
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/midi` on top of `feat/faster-images`; engine `feat/midi` on top of `perf/image-loading`
 
 ## Now
 Phase 2 is done. Eighth play session (17 minutes): no crash, nothing black, Focus Energy used twice. Textures
@@ -16,9 +16,11 @@ continued in linear memory. How memory is handled: [MEMORY.md](MEMORY.md).
    3.9 s ([PERFORMANCE.md](PERFORMANCE.md)). Suspect: asking for the free heap (`mallinfo`) for every 32 rows,
    1.2 ms each in the emulator. Now once or twice per image, on the SD card, not confirmed on the console.
    `session-log.txt` has a line `png files so far` with the time of each step.
-2. 33 music files of Essentials are MIDI, which the engine cannot play. Try a synthesizer in the engine, on
-   the audio thread, and measure its cost on the console (decision 12). It needs a small sound bank with a
-   license that allows it. Rendering to Ogg in the converter is the fallback.
+2. **MIDI music** (33 files of Essentials) is played by the engine with the game's sound bank, on the
+   audio thread. All songs tried on the PC, a synthetic one in the emulator (`check midi`), which has no
+   sound. To measure on the console: the line `midi so far` in `session-log.txt` (time to open a song,
+   milliseconds of the core per second of music), and how it sounds. Games without a bank stay without
+   MIDI: a free one for the app is still to be chosen.
 3. The rest of phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), then 500 ms garbage
    collections, about 200 ms per message (cause unknown) and native sprite updates.
 4. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
@@ -34,4 +36,5 @@ continued in linear memory. How memory is handled: [MEMORY.md](MEMORY.md).
   A fresh kit has no compiled data (`Data/*.dat`), and the converter refuses it with an explanation.
 
 ## Waiting for the owner
-A play session of about 5 minutes with four or five battles, to compare the time of a battle start.
+A play session of about 5 minutes with four or five battles, to compare the time of a battle start
+and hear the MIDI music.
