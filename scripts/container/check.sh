@@ -53,15 +53,20 @@ check_converter() {
   smoke converter "$ENGINE" convert --sd-dir "$OUT/convert/sd/portal-xp=portal-xp"
 }
 # Local only, not part of "all": Essentials v21.1 from games/, walking on two maps.
-check_map() {
+# essentials NAME RESULT PROBE...: converts a copy on the volume, because reading thousands of files
+# through a Windows mount is slow. The lock keeps checks that run together from copying at once.
+essentials() {
+  local name="$1" result="$2" probe args=(); shift 2
   [ -f "$ESSENTIALS/Game.ini" ] || { echo "$ESSENTIALS: no game there"; return 1; }
-  # Work on a copy on the volume: reading thousands of files through a Windows mount is slow.
+  for probe in "$@"; do args+=(--preload "tests/probes/$probe.rb"); done
   mkdir -p "$OUT/$ESSENTIALS"
-  cp -ru --preserve=timestamps "$ESSENTIALS/." "$OUT/$ESSENTIALS/"
-  ruby converter/portal-xp-convert --game "$OUT/$ESSENTIALS" --out "$OUT/map/sd" --id essentials \
-    --preload tests/probes/map_probe.rb
-  smoke map "$ENGINE" realmap --sd-dir "$OUT/map/sd/portal-xp=portal-xp" --timeout 600
+  flock "$OUT/games/.lock" cp -ru --preserve=timestamps "$ESSENTIALS/." "$OUT/$ESSENTIALS/"
+  ruby converter/portal-xp-convert --game "$OUT/$ESSENTIALS" --out "$OUT/$name/sd" --id essentials "${args[@]}"
+  smoke "$name" "$ENGINE" "$result" --sd-dir "$OUT/$name/sd/portal-xp=portal-xp" --timeout 600
 }
+check_map() { essentials map realmap map_probe; }
+# The session probe records while the map probe walks.
+check_session() { essentials session session map_probe session_probe; }
 
 if [ "${1:-}" = --one ]; then
   start=$SECONDS log="$OUT/logs/check-$2.log"
@@ -77,6 +82,6 @@ if [ "${1:-}" = --body ]; then "check_$2"; exit; fi
 [ $# -gt 0 ] || set -- all
 [ "$*" != all ] || set -- hello engine render title tile converter
 for c in "$@"; do
-  case "$c" in hello|engine|render|title|tile|converter|map) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
+  case "$c" in hello|engine|render|title|tile|converter|map|session) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
 done
 printf '%s\n' "$@" | xargs -P "${PX_CHECKS:-3}" -I{} bash "$0" --one {}

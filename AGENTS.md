@@ -17,6 +17,7 @@ Everything runs in the development image through `scripts/px` (Git Bash on Windo
 | Convert a game | `scripts/px convert games/essentials-v21.1` |
 | Copy it to the console | `scripts/px push` |
 | Real game walking on maps (local) | `scripts/px check map` |
+| Play-session recorder on the real game (local) | `scripts/px check session` |
 | Lint scripts | `scripts/px lint` |
 | Send to console | `scripts/px send dist/hello.3dsx` (address in `.px.local`) |
 | Fetch console results | `scripts/px logs` |

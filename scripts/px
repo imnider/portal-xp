@@ -12,7 +12,7 @@
 #   image               build the development image
 #   build [TARGET...]   hello, ruby, deps, engine or all (default: all); apps land in dist/
 #   check [NAME...]     hello, engine, render, title, tile, converter or all (default: all), in
-#                       Azahar; map (not in all) needs Essentials v21.1 in games/essentials-v21.1
+#                       Azahar; map and session (not in all) need Essentials v21.1 in games/essentials-v21.1
 #   convert DIR [ARG..] convert a game for push; --export also writes dist/sd, to copy by hand
 #   lint                shellcheck on every script
 #   send FILE [IP]      send a .3dsx to the Homebrew Launcher (press Y there first)

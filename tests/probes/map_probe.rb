@@ -189,6 +189,14 @@ module PortalXPMapProbe
     end
 
     def done? = @done
+
+    # For the session probe's check: the walk never steps on grass, so show its animation three times.
+    def rustle(scene)
+      @rustle = (@rustle || 0) + 1
+      return if @rustle > 180 || @rustle % 60 != 0
+
+      scene.spriteset.addUserAnimation(Settings::GRASS_ANIMATION_ID, $game_player.x, $game_player.y, true, 1)
+    end
   end
 
   # Replaces Essentials' intro (splashes and title): a new game on the first map of MAPS.
@@ -229,7 +237,10 @@ module PortalXPMapProbe
     end
 
     def update(*args)
-      return super if PortalXPMapProbe.done?
+      if PortalXPMapProbe.done?
+        PortalXPMapProbe.rustle(self) if defined?(PortalXPSession)
+        return super
+      end
 
       PortalXPMapProbe.around_update(self) { super }
     end
