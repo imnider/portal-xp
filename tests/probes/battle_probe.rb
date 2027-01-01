@@ -37,6 +37,7 @@ module PortalXPBattle
       @bags += 1
       note("bag #{@bags}")
       @lines << "  #{PortalXPProfile.texture_sizes[0, 120]}"
+      @lines << "  #{PortalXPProfile.read.select { |k, _| k.start_with?('png') }.map { |k, v| "#{k} #{v.round}" }.join(', ')}"
       sprites.each do |name, s|
         next unless s.is_a?(Sprite) && s.bitmap
 

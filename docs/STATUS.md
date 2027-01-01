@@ -4,7 +4,7 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `main`, engine `dev`
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/faster-images`, engine `perf/image-loading`
 
 ## Now
 Phase 2 is done. Eighth play session (17 minutes): no crash, nothing black, Focus Energy used twice. Textures
@@ -13,9 +13,12 @@ continued in linear memory. How memory is handled: [MEMORY.md](MEMORY.md).
 
 ## Next
 1. **Loading images got slower** with engine 43d56ff2: 28 images at a battle start went from about 2.3 to
-   3.9 s ([PERFORMANCE.md](PERFORMANCE.md)). Measure on the console and fix first.
-2. 33 music files of Essentials are MIDI, which the engine cannot play. The converter will render them to
-   Ogg for any game, in the converted copy only. It needs a soundfont with a license that allows it.
+   3.9 s ([PERFORMANCE.md](PERFORMANCE.md)). Suspect: asking for the free heap (`mallinfo`) for every 32 rows,
+   1.2 ms each in the emulator. Now once or twice per image, on the SD card, not confirmed on the console.
+   `session-log.txt` has a line `png files so far` with the time of each step.
+2. 33 music files of Essentials are MIDI, which the engine cannot play. Try a synthesizer in the engine, on
+   the audio thread, and measure its cost on the console (decision 12). It needs a small sound bank with a
+   license that allows it. Rendering to Ogg in the converter is the fallback.
 3. The rest of phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), then 500 ms garbage
    collections, about 200 ms per message (cause unknown) and native sprite updates.
 4. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
@@ -31,4 +34,4 @@ continued in linear memory. How memory is handled: [MEMORY.md](MEMORY.md).
   A fresh kit has no compiled data (`Data/*.dat`), and the converter refuses it with an explanation.
 
 ## Waiting for the owner
-Nothing.
+A play session of about 5 minutes with four or five battles, to compare the time of a battle start.
