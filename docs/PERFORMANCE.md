@@ -50,11 +50,19 @@ Third play session of Essentials v21.1 on the New 2DS XL, recorded by `tests/pro
 | First grass animation / later ones | 0.13 to 0.24 s / 0.006 s | most / 0 | 0 |
 | Saving | 1.1 to 1.6 s | | |
 
-**Images load more slowly since engine 43d56ff2** (eighth session, 2027-01-01, portal-xp f11a2a3, same
-console, session recorder on). Cause not measured yet:
+**Images loaded more slowly with engine 43d56ff2, and are back** (eighth session, 2027-01-01, portal-xp f11a2a3, same
+console, session recorder on; ninth session, same day, portal-xp and engine `feat/midi`). The cause was
+asking for the free heap (`mallinfo`) for every 32 rows of an image:
 
-| Moment | Seventh session (engine 235acd83) | Eighth session (engine 43d56ff2) |
-|---|---|---|
-| A wild battle starts outdoors, longest frame (28 images) | 3.3 to 4.3 s | 5.0 to 5.8 s |
-| Of which images | 2.1 to 2.4 s | 3.8 to 4.0 s |
-| `Focus Energy`, frame that loads its image | the game closed | 1.5 s |
+| Moment | Seventh session (engine 235acd83) | Eighth session (engine 43d56ff2) | Ninth session |
+|---|---|---|---|
+| A wild battle starts outdoors, longest frame (28 images) | 3.3 to 4.3 s | 5.0 to 5.8 s | 3.4 and 4.3 s |
+| Of which images | 2.1 to 2.4 s | 3.8 to 4.0 s | 2.3 and 2.4 s |
+| `Focus Energy`, frame that loads its image | the game closed | 1.5 s | not seen; `Fire3` alone 1.3 s |
+
+Ninth session, 198 images in 5 minutes: reading the SD card 8.4 s, decoding 3.9, asking for the free heap
+4.1 (20 ms per image, asked twice), packing 0.5, uploading 0.5. The heap is counted without `mallinfo`
+since then: 71 ms to 3 for the 36 images of `check session` in the emulator, not measured on the console yet.
+
+**MIDI music** (same session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
+0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.
