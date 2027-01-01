@@ -3,7 +3,8 @@
 A game launcher and engine for playing Pokémon fan games made with RPG Maker XP and Pokémon
 Essentials on the New Nintendo 3DS. Each game is a folder on the SD card.
 
-**Status:** phase 0 (environment) is done; phase 1, the first map, is next. Nothing is playable yet. See
+**Status:** Essentials v21.1 is playable on a New 2DS XL: maps, battles, menus, saves and sound. MIDI
+music is missing, and some moments are slow. Other games have not been tried. See
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Goals

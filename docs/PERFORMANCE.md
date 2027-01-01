@@ -49,3 +49,12 @@ Third play session of Essentials v21.1 on the New 2DS XL, recorded by `tests/pro
 | The bag opens in battle | 1.3 to 1.8 s | 0.7 to 1.2 s | 0.01 s |
 | First grass animation / later ones | 0.13 to 0.24 s / 0.006 s | most / 0 | 0 |
 | Saving | 1.1 to 1.6 s | | |
+
+**Images load more slowly since engine 43d56ff2** (eighth session, 2027-01-01, portal-xp f11a2a3, same
+console, session recorder on). Cause not measured yet:
+
+| Moment | Seventh session (engine 235acd83) | Eighth session (engine 43d56ff2) |
+|---|---|---|
+| A wild battle starts outdoors, longest frame (28 images) | 3.3 to 4.3 s | 5.0 to 5.8 s |
+| Of which images | 2.1 to 2.4 s | 3.8 to 4.0 s |
+| `Focus Energy`, frame that loads its image | the game closed | 1.5 s |

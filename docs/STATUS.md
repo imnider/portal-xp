@@ -4,26 +4,21 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 2, full loop · **Branch:** `feat/session-probe`, engine `fix/first-play-session` (PR #6)
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `main`, engine `dev`
 
 ## Now
-Seventh play session (13 minutes, with a cave): textures no longer grow (about 10 MB on the map after a
-battle), so the patch `animation_references` works on the console. The game closed when Focus Energy was
-used: its image is larger than a texture and has many colors. Loading, storing and drawing such images was
-rewritten for any game: see "Large images with many colors" in [MEMORY.md](MEMORY.md). Also:
-- The heap continues in linear memory when it is full, for Ruby and every library.
-- `hue_change` did nothing on the 3DS; it works now.
-- Attacks with large images are shown whole: the time to load them no longer counts (patch
-  `animation_load_time`). Loading `Fire3` still takes 1.2 s in the emulator: phase 3.
+Phase 2 is done. Eighth play session (17 minutes): no crash, nothing black, Focus Energy used twice. Textures
+on the map went back to 8 to 12 MB, or 17 to 22 with more maps around. The heap once had no block of 1 MB and
+continued in linear memory. How memory is handled: [MEMORY.md](MEMORY.md).
 
 ## Next
-1. The owner plays again. If it closes, look at the heap in `session-log.txt`: 55 to 63 of 75 MB were in use.
-2. Then merge engine PR #6, bump the submodule, merge this branch.
-3. 33 music files of Essentials are MIDI, which the engine cannot play. The converter will render them to
+1. **Loading images got slower** with engine 43d56ff2: 28 images at a battle start went from about 2.3 to
+   3.9 s ([PERFORMANCE.md](PERFORMANCE.md)). Measure on the console and fix first.
+2. 33 music files of Essentials are MIDI, which the engine cannot play. The converter will render them to
    Ogg for any game, in the converted copy only. It needs a soundfont with a license that allows it.
-4. Phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), mostly image loading (battle start 3.4 s),
-   then 500 ms garbage collections, about 200 ms per message (cause unknown) and native sprite updates.
-5. Not tried with any game but Essentials v21.1 yet. The map patch in `converter/patches/` is for v21.
+3. The rest of phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), then 500 ms garbage
+   collections, about 200 ms per message (cause unknown) and native sprite updates.
+4. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
 
 ## Known facts
 - Test console: New 2DS XL, always the same one. ftpd is installed.
@@ -36,4 +31,4 @@ rewritten for any game: see "Large images with many colors" in [MEMORY.md](MEMOR
   A fresh kit has no compiled data (`Data/*.dat`), and the converter refuses it with an explanation.
 
 ## Waiting for the owner
-The eighth play session: 15 minutes or more, with many different attacks.
+A decision on the name of the project.
