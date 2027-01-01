@@ -4,18 +4,18 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2026-12-31 · **Phase:** 1, first map · **Branch:** `feat/converter`
+**Updated:** 2026-12-31 · **Phase:** 1, first map · **Branch:** `docs/first-map`
 
 ## Now
-Converter imported from rmxp3ds and adapted in `converter/`; `check converter` passes. `check map`
-(Essentials v21.1 walking two maps in the emulator) waits for compiled game data.
+Converter merged. `check map` passes: Essentials v21.1 walks Route 5 and Route 3 in the emulator. The
+SD card folder `dist/sd` (with the map probe) is for the first console run.
 
 ## Next
-1. Merge the converter PR once CI passes.
-2. Get `check map` to pass once the data is compiled.
-3. Build `dist/sd` with the map probe; the owner copies it to the SD card.
-4. Start the engine over Wi-Fi on the console. This is untested since the black screen fix.
-5. Record our own baseline in PERFORMANCE.md. Phase 1 ends when the owner walks on a map.
+1. The owner copies `dist/sd` to the SD card and starts the engine. The probe walks by itself for
+   about a minute, then the player has control.
+2. Fetch the results with `scripts/px logs` and record our baseline in PERFORMANCE.md.
+3. Start the engine over Wi-Fi once. This is untested since the black screen fix.
+4. Phase 1 ends when the owner walks on a map.
 
 ## Known facts
 - Test console: New 2DS XL, always the same one. ftpd is installed.
@@ -27,5 +27,4 @@ Converter imported from rmxp3ds and adapted in `converter/`; `check converter` p
   A fresh kit has no compiled data (`Data/*.dat`), and the converter refuses it with an explanation.
 
 ## Waiting for the owner
-Open `games/essentials-v21.1/Game.exe` once on the PC and close it at the first screen, so that
-Essentials compiles its data.
+The console run above.
