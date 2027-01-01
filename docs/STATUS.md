@@ -7,20 +7,14 @@ numbers in [PERFORMANCE.md](PERFORMANCE.md).
 **Updated:** 2027-01-01 · **Phase:** 1, first map · **Branch:** `feat/wifi-sync`
 
 ## Now
-The engine ran on the console and our baseline is recorded. Two problems showed up:
-- After closing the engine, the screen was black in the next app (ftpd), which still answered over the
-  network. Engine PR #4 merges upstream's shutdown fix. That it cures this is not confirmed.
-- The map probe left the player shut in between trees. It now ends on a tile with room to walk.
-
-Everything is renamed from `rmxp3ds` to Portal XP: engine PR #5 (stacked on #4), this branch, and the
-folders on the SD card (renamed over FTP).
+Second console run passed: the owner walked on the map, the engine log ends with `exit: clean shutdown`,
+and ftpd opened normally afterwards. Frame rates match the recorded baseline. Engine PRs #4 and #5 are
+merged, and the submodule is on `dev`. The owner has not yet said whether walking speed looks normal.
 
 ## Next
-1. `scripts/px push`, then the owner runs the app again: walk on the map, exit with HOME, open ftpd.
-2. `scripts/px logs`: `mkxp-stderr.txt` should end with `exit: clean shutdown`.
-3. Merge engine PRs #4 and #5, bump the submodule to `dev`, merge this branch.
-4. Start the engine over Wi-Fi once. This is untested since the black screen fix.
-5. Phase 1 ends when the owner walks on a map.
+1. Merge portal-xp PR #3 when CI passes.
+2. Start the engine over Wi-Fi once. This is untested since the black screen fix.
+3. Close phase 1 and start on native sprite updates, the largest part of the frame.
 
 ## Known facts
 - Test console: New 2DS XL, always the same one. ftpd is installed.
@@ -33,4 +27,4 @@ folders on the SD card (renamed over FTP).
   A fresh kit has no compiled data (`Data/*.dat`), and the converter refuses it with an explanation.
 
 ## Waiting for the owner
-The second console run, once the push is done.
+Starting the engine over Wi-Fi, and whether walking speed looks normal.
