@@ -7,9 +7,9 @@
 # DESCRIPTION
 #   Writes a small synthetic RPG Maker XP game for the converter tests (tests/converter): Game.ini,
 #   Data/Scripts.rxdata with one section "Main" (tests/converter/game_check.rb), Data/MapInfos,
-#   Map001 (20x15, make-rxdata.rb's generator), Tilesets.rxdata (tileset "rmxp3ds-tiles", 256x1100
-#   so it is over the texture limit; autotile "rmxp3ds-missing" that does not exist), System.rxdata,
-#   Graphics/Pictures/rmxp3ds-test.png (64x32, color 200,40,80) and PC-only files the converter
+#   Map001 (20x15, make-rxdata.rb's generator), Tilesets.rxdata (tileset "portal-xp-tiles", 256x1100
+#   so it is over the texture limit; autotile "portal-xp-missing" that does not exist), System.rxdata,
+#   Graphics/Pictures/portal-xp-test.png (64x32, color 200,40,80) and PC-only files the converter
 #   must leave out (Game.exe, RGSS102E.dll, mkxp.json, Game.rxproj, Audio/desktop.ini, all dummy
 #   text). Everything is generated here; no game content.
 #
@@ -76,7 +76,7 @@ FileUtils.rm_rf(out)
 data = File.join(out, 'Data')
 FileUtils.mkdir_p(data)
 File.write(File.join(out, 'Game.ini'), "[Game]\r\nLibrary=RGSS102E.dll\r\nScripts=Data\\Scripts.rxdata\r\n" \
-                                        "Title=rmxp3ds convert test\r\nRTP1=\r\n")
+                                        "Title=portal-xp convert test\r\nRTP1=\r\n")
 check = File.read(File.expand_path('../converter/game_check.rb', __dir__))
 File.binwrite(File.join(data, 'Scripts.rxdata'), Marshal.dump([[1, 'Main', Zlib::Deflate.deflate(check)]]))
 info = RPG::MapInfo.new
@@ -88,15 +88,15 @@ File.binwrite(File.join(data, 'Map001.rxdata'), Marshal.dump(RGSSStubs.synthetic
 ts = RPG::Tileset.new
 ts.id = 1
 ts.name = 'Test'
-ts.tileset_name = 'rmxp3ds-tiles'
-ts.autotile_names = ['rmxp3ds-missing', '', '', '', '', '', '']
+ts.tileset_name = 'portal-xp-tiles'
+ts.autotile_names = ['portal-xp-missing', '', '', '', '', '', '']
 ts.panorama_name = ts.fog_name = ts.battleback_name = ''
 File.binwrite(File.join(data, 'Tilesets.rxdata'), Marshal.dump([nil, ts]))
 sys = RPG::System.new
 sys.windowskin_name = sys.title_name = sys.gameover_name = sys.battle_transition = ''
 File.binwrite(File.join(data, 'System.rxdata'), Marshal.dump(sys))
-write_png(File.join(out, 'Graphics/Pictures/rmxp3ds-test.png'), 64, 32) { [200, 40, 80, 255] }
-write_png(File.join(out, 'Graphics/Tilesets/rmxp3ds-tiles.png'), 256, 1100) { |x, y| [x, y & 255, 0, 255] }
+write_png(File.join(out, 'Graphics/Pictures/portal-xp-test.png'), 64, 32) { [200, 40, 80, 255] }
+write_png(File.join(out, 'Graphics/Tilesets/portal-xp-tiles.png'), 256, 1100) { |x, y| [x, y & 255, 0, 255] }
 write_png(File.join(out, 'Graphics/Pictures/bad?name.png'), 4, 4) { [0, 0, 0, 255] } if opts[:bad_name]
 { 'Game.exe' => 'dummy', 'RGSS102E.dll' => 'dummy', 'mkxp.json' => '{}', 'Game.rxproj' => 'RPGXP 1.02',
   'Audio/desktop.ini' => '[.ShellClassInfo]' }.each do |rel, text|

@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Portal XP patch for Pokémon Essentials v21: draws maps with the runtime's
-# native RMXP3DSTileRenderer instead of Essentials' Ruby TilemapRenderer (one Sprite per screen
+# native PortalXPTileRenderer instead of Essentials' Ruby TilemapRenderer (one Sprite per screen
 # cell and layer). Loaded as an mkxp-z preload script, before the game's scripts; it changes no
 # game file. When the game defines TilemapRenderer, its `new` is redirected to
 # PortalXP::EssentialsTilemap, which keeps the interface the game uses (add_/remove_tileset,
 # add_/remove_autotile, add_/remove_extra_autotiles, refresh, update, tone, color, dispose).
 # TilemapRenderer's constants and helpers (ZOOM_X/Y, TilesetWrapper, ...) stay the game's own.
-# Without RMXP3DSTileRenderer (other runtimes) nothing is changed.
+# Without PortalXPTileRenderer (other runtimes) nothing is changed.
 module PortalXP
   class EssentialsTilemap
     AUTOTILE_SECONDS = 5 / 20.0 # Essentials' default autotile frame duration
@@ -16,7 +16,7 @@ module PortalXP
 
     def initialize(viewport = nil)
       @viewport = viewport
-      @native = RMXP3DSTileRenderer.new(viewport)
+      @native = PortalXPTileRenderer.new(viewport)
       @t0 = System.uptime
       @sources = {} # [kind, name] => [handle, references, owned mega bitmap or nil]
       @flags = {}   # tileset id => Table of per-tile-id flags
@@ -187,4 +187,4 @@ module PortalXP
   end
 end
 
-PortalXP::TILEMAP_TRACE.enable if defined?(RMXP3DSTileRenderer)
+PortalXP::TILEMAP_TRACE.enable if defined?(PortalXPTileRenderer)

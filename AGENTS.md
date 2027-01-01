@@ -14,7 +14,8 @@ Everything runs in the development image through `scripts/px` (Git Bash on Windo
 |---|---|
 | Build everything / one target | `scripts/px build` / `scripts/px build engine` |
 | All emulator checks / one | `scripts/px check` / `scripts/px check render` |
-| Convert a game into `dist/sd` | `scripts/px convert games/essentials-v21.1` |
+| Convert a game | `scripts/px convert games/essentials-v21.1` |
+| Copy it to the console | `scripts/px push` |
 | Real game walking on maps (local) | `scripts/px check map` |
 | Lint scripts | `scripts/px lint` |
 | Send to console | `scripts/px send dist/hello.3dsx` (address in `.px.local`) |
@@ -40,8 +41,10 @@ then bump the submodule here in a separate PR. Always pass `--repo imnider/mkxp-
 in a fork it can target the parent repository. Remotes `michvllni` and `mkxp-z` are for fetching.
 
 ## Pitfalls
-- The engine still uses the SD paths and test markers of its origin (`sdmc:/rmxp3ds/`,
-  `RMXP3DS_TEST`). Renaming them needs a matching engine change.
+- SD paths (`sdmc:/portal-xp/`), test markers (`PORTALXP_TEST`) and the Ruby classes `PortalXP*` are
+  shared with the engine: change both sides together.
+- Thousands of small files are slow through a Windows mount and over FTP. Work on copies on the
+  volume, and let `scripts/px push` decide what to send.
 - The emulator hides some console-only crashes: CPU access to VRAM and null pointers passed to
   citro3d work there.
 - Never block before the first frame and `aptMainLoop`: the console shows black and HOME does not

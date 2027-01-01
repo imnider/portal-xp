@@ -3,8 +3,8 @@
 // screen and reports a test result.
 //
 // Self-reporting test mode, shared with the engine checks: after RESULT_FRAME frames it writes one
-// result line to sdmc:/rmxp3ds/test/hello.txt and shows it on the top screen. The app then waits
-// for START, or, when sdmc:/rmxp3ds/test/autoexit exists (unattended runs), exits AUTOEXIT_DELAY
+// result line to sdmc:/portal-xp/test/hello.txt and shows it on the top screen. The app then waits
+// for START, or, when sdmc:/portal-xp/test/autoexit exists (unattended runs), exits AUTOEXIT_DELAY
 // frames later (time for a screenshot of the final state).
 //
 // It never connects back to a 3dslink host: libctru's connect blocks, so a PC that does not answer
@@ -17,11 +17,11 @@
 #define RESULT_FRAME 60
 #define AUTOEXIT_DELAY 180
 
-// Writes the test result line to sdmc:/rmxp3ds/test/hello.txt. Returns 0 on success.
+// Writes the test result line to sdmc:/portal-xp/test/hello.txt. Returns 0 on success.
 static int write_result(const char *line) {
-	mkdir("sdmc:/rmxp3ds", 0777);
-	mkdir("sdmc:/rmxp3ds/test", 0777);
-	FILE *f = fopen("sdmc:/rmxp3ds/test/hello.txt", "w");
+	mkdir("sdmc:/portal-xp", 0777);
+	mkdir("sdmc:/portal-xp/test", 0777);
+	FILE *f = fopen("sdmc:/portal-xp/test/hello.txt", "w");
 	if (f == NULL) return -1;
 	int ok = fputs(line, f) >= 0;
 	return (fclose(f) == 0 && ok) ? 0 : -1;
@@ -38,7 +38,7 @@ int main(void) {
 	printf("\x1b[4;2Hmodel: %s\n", is_new3ds ? "New 3DS" : "Old 3DS");
 	printf("\x1b[6;2HPress START to exit.\n");
 
-	bool autoexit = access("sdmc:/rmxp3ds/test/autoexit", F_OK) == 0;
+	bool autoexit = access("sdmc:/portal-xp/test/autoexit", F_OK) == 0;
 	u32 frame = 0;
 	bool reported = false;
 	while (aptMainLoop()) {
@@ -47,7 +47,7 @@ int main(void) {
 
 		if (!reported && ++frame >= RESULT_FRAME) {
 			char line[96];
-			snprintf(line, sizeof line, "RMXP3DS_TEST hello PASS frames=%lu new3ds=%d\n",
+			snprintf(line, sizeof line, "PORTALXP_TEST hello PASS frames=%lu new3ds=%d\n",
 			         (unsigned long)frame, is_new3ds ? 1 : 0);
 			int werr = write_result(line);
 			printf("\x1b[8;2H%s", line);

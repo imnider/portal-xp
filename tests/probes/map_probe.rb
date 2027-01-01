@@ -13,16 +13,17 @@
 # - Per map: SETTLE frames, then FRAMES measured frames. Measured are the interval between
 #   frames (Scene_Map#update to Scene_Map#update, includes Graphics.update) and the time spent in
 #   Scene_Map#update (Ruby: game logic and Essentials' sprite and tilemap updates).
-# Results: sdmc:/rmxp3ds/test/realmap.txt (first line RMXP3DS_TEST realmap PASS|FAIL ...), step
+# Results: sdmc:/portal-xp/test/realmap.txt (first line PORTALXP_TEST realmap PASS|FAIL ...), step
 # log realmap-log.txt (appended line by line, survives a crash), a snapshot per map
 # (realmap-<id>.png: game content, keep it out of the repo).
 module PortalXPMapProbe
-  LOG = 'sdmc:/rmxp3ds/test/realmap-log.txt'
-  RESULT = 'sdmc:/rmxp3ds/test/realmap.txt'
+  LOG = 'sdmc:/portal-xp/test/realmap-log.txt'
+  RESULT = 'sdmc:/portal-xp/test/realmap.txt'
   # Route 5 (96 events) and Route 3 (30 events) of the Essentials v21.1 demo
   MAPS = [41, 31].freeze
   SETTLE = 60
   FRAMES = 600
+  ROOM = 60 # tiles the player can reach from where the probe leaves them
   STEP = 16 # frames per direction of the square walk
   DIRS = [2, 6, 8, 4].freeze # down, right, up, left (Input.dir4 values)
 
@@ -73,7 +74,7 @@ module PortalXPMapProbe
         @updates = []
         @gc0 = GC.count
         @parts = Hash.new(0.0)
-        RMXP3DSProfile.read if defined?(RMXP3DSProfile) # reset the runtime's frame profile
+        PortalXPProfile.read if defined?(PortalXPProfile) # reset the runtime's frame profile
       elsif n > SETTLE && n <= SETTLE + FRAMES
         @intervals << now - @last
       end
@@ -101,8 +102,8 @@ module PortalXPMapProbe
       fps = @intervals.size / @intervals.sum
       n = @intervals.size.to_f
       split = @parts.map { |k, v| format('%s %.2f', k, v / n * 1000) }.join(', ')
-      if defined?(RMXP3DSProfile)
-        prof = RMXP3DSProfile.read
+      if defined?(PortalXPProfile)
+        prof = PortalXPProfile.read
         split += ' | present path ms/frame: ' +
                  %w[composite gl_draw gl_xform gl_upload draws limiter blit present].map { |k| format('%s %.2f', k, prof[k]) }.join(', ')
       end
@@ -127,7 +128,7 @@ module PortalXPMapProbe
 
     def snapshot(map_id)
       snap = Graphics.snap_to_bitmap
-      path = "sdmc:/rmxp3ds/test/realmap-#{map_id}.png"
+      path = "sdmc:/portal-xp/test/realmap-#{map_id}.png"
       snap.to_file(path)
       log("snapshot #{snap.width}x#{snap.height} -> #{path}")
       snap.dispose
@@ -137,11 +138,54 @@ module PortalXPMapProbe
 
     def report
       worst = @lines.grep(/fps=/).map { |l| l[/fps=([\d.]+)/, 1].to_f }.min
-      head = format('RMXP3DS_TEST realmap PASS maps=%d min_fps=%.1f frame_rate=%d',
+      head = format('PORTALXP_TEST realmap PASS maps=%d min_fps=%.1f frame_rate=%d',
                     @lines.grep(/fps=/).size, worst, Graphics.frame_rate)
+      leave_trees # before the result file: the emulator check ends when that appears
       log(head)
       File.write(RESULT, ([head] + @lines).join("\n") + "\n")
       @done = true
+    end
+
+    # The scripted walk goes through walls. Puts the player on the nearest free tile with at
+    # least ROOM tiles in reach and turns developer mode off, so that someone can walk on from there.
+    def leave_trees
+      $DEBUG = false
+      px = $game_player.x
+      py = $game_player.y
+      tiles = (0...$game_map.width).to_a.product((0...$game_map.height).to_a)
+      spot = tiles.sort_by { |x, y| (x - px).abs + (y - py).abs }.find do |x, y|
+        $game_map.events.values.none? { |e| e.x == x && e.y == y } && room?(x, y)
+      end
+      return note('no open tile found') unless spot
+
+      $game_player.moveto(*spot)
+      note("player at #{spot.inspect}, at least #{ROOM} tiles in reach")
+    rescue StandardError => e
+      note("leave_trees: #{e.class}: #{e.message}")
+    end
+
+    # Adds a line to the log and to the result file.
+    def note(text)
+      log(text)
+      @lines << "  #{text}"
+    end
+
+    # True if at least ROOM tiles can be reached on foot from x, y.
+    def room?(x, y)
+      seen = { [x, y] => true }
+      queue = [[x, y]]
+      until queue.empty? || seen.size >= ROOM
+        cx, cy = queue.shift
+        { 2 => [0, 1], 4 => [-1, 0], 6 => [1, 0], 8 => [0, -1] }.each do |d, (dx, dy)|
+          to = [cx + dx, cy + dy]
+          next if seen[to] || !$game_map.valid?(*to)
+          next unless $game_map.playerPassable?(cx, cy, d) && $game_map.playerPassable?(*to, 10 - d)
+
+          seen[to] = true
+          queue << to
+        end
+      end
+      seen.size >= ROOM
     end
 
     def done? = @done
@@ -205,6 +249,6 @@ module PortalXPMapProbe
   end
 end
 
-Dir.mkdir('sdmc:/rmxp3ds/test') unless Dir.exist?('sdmc:/rmxp3ds/test')
+Dir.mkdir('sdmc:/portal-xp/test') unless Dir.exist?('sdmc:/portal-xp/test')
 File.write(PortalXPMapProbe::LOG, "realmap probe loaded\n")
 PortalXPMapProbe::TRACE.enable

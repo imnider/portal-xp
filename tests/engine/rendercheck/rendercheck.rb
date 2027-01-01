@@ -2,16 +2,16 @@
 # Render check for the 3DS runtime (mkxp-z-3ds, run as customScript): Bitmap operations on the GPU
 # read back with get_pixel (texture layout, render targets, ReadPixels), then a screen scene for the
 # screenshot: four colored quadrants (red top left, green top right, blue bottom left, white bottom
-# right) over a gray background. Result in sdmc:/rmxp3ds/test/render.txt (details render-results.txt).
+# right) over a gray background. Result in sdmc:/portal-xp/test/render.txt (details render-results.txt).
 results = []
-Dir.mkdir('sdmc:/rmxp3ds/test') unless Dir.exist?('sdmc:/rmxp3ds/test')
-log_path = 'sdmc:/rmxp3ds/test/render-results.txt'
+Dir.mkdir('sdmc:/portal-xp/test') unless Dir.exist?('sdmc:/portal-xp/test')
+log_path = 'sdmc:/portal-xp/test/render-results.txt'
 # Every line is appended at once (file closed after each), so a crash or freeze keeps what ran.
 log_line = lambda do |text|
   File.open(log_path, 'a') { |f| f.puts(text) }
   $stderr.puts(text)
 end
-File.write(log_path, "RMXP3DS_TEST render RUNNING\n")
+File.write(log_path, "PORTALXP_TEST render RUNNING\n")
 check = lambda do |name, ok, info = nil|
   results << format('check %s %s%s', name, ok ? 'ok' : 'FAILED', info ? " (#{info})" : '')
   log_line.call(results.last)
@@ -196,8 +196,8 @@ rescue Exception => e
   check.call('exception', false, "#{e.class}: #{e.message} @ #{e.backtrace&.first}")
 end
 ok = results.none? { |l| l.include?('FAILED') }
-line = "RMXP3DS_TEST render #{ok ? 'PASS' : 'FAIL'} checks=#{results.size}\n"
+line = "PORTALXP_TEST render #{ok ? 'PASS' : 'FAIL'} checks=#{results.size}\n"
 log_line.call(line.chomp)
-File.write('sdmc:/rmxp3ds/test/render.txt', line)
+File.write('sdmc:/portal-xp/test/render.txt', line)
 240.times { Graphics.update } # keep the scene on screen for the screenshot
 [s, bg].compact.each { |o| o.bitmap&.dispose; o.dispose } # leave a clean screen (tools/hw3 runs more checks after this one)

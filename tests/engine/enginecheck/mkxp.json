@@ -4,6 +4,6 @@
   "rgssVersion": 1,
   // UTF-8 on purpose: uchardet 0.0.8 guesses this file as MAC-CENTRALEUROPE, a name the 3DS
   // libiconv doesn't know (the runtime crashed reading Essentials' own mkxp.json, NOTES.md M3)
-  "windowTitle": "rmxp3ds engine check Kémon",
+  "windowTitle": "portal-xp engine check Kémon",
   "customScript": "enginecheck.rb"
 }

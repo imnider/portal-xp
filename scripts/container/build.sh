@@ -21,7 +21,7 @@ build_engine() {
   cmake -S engine/3ds -B "$OUT/engine" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
     -DRUBY3DS_DIR="$OUT/ruby" -DDEPS3DS_DIR="$OUT/deps/prefix"
   cmake --build "$OUT/engine" -j "$((JOBS * 2))"
-  cp "$OUT/engine/mkxp-z.3dsx" dist/
+  cp "$OUT/engine/mkxp-z.3dsx" dist/portal-xp.3dsx
 }
 
 # run TARGET: builds it with its output in a log file; prints the end of the log on failure.

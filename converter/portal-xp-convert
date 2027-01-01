@@ -8,11 +8,11 @@
 #
 # DESCRIPTION
 #   Converts an RPG Maker XP game (e.g. Pokémon Essentials v21) into an SD card package for the
-#   Portal XP engine: OUT/rmxp3ds/games/ID/ holds the game's files without PC-only ones (*.exe,
+#   Portal XP engine: OUT/portal-xp/games/ID/ holds the game's files without PC-only ones (*.exe,
 #   *.dll, the game's mkxp.json, MIDI soundfonts ...), a new mkxp.json (RGSS1, screen scaled to
 #   the 3DS height, no path cache), the profile's patch set from
-#   converter/patches/<profile>/ as preload scripts, and rmxp3ds/convert-report.txt. Copy OUT's contents to
-#   the root of the SD card; the runtime lists every game in sdmc:/rmxp3ds/games/.
+#   converter/patches/<profile>/ as preload scripts, and portal-xp/convert-report.txt. Copy OUT's contents to
+#   the root of the SD card; the runtime lists every game in sdmc:/portal-xp/games/.
 #   The report (also printed) lists the detected profile and screen size, files left out,
 #   images over the 3DS texture limit, graphics and audio the data names but the game lacks,
 #   Win32API/DLL calls, and file names the SD card cannot hold (errors: nothing is written).
@@ -31,8 +31,8 @@
 #   --patch-set SET     auto (default: by profile, e.g. converter/patches/essentials-v21), none, or a directory
 #                       with *.rb patch scripts (run in name order before the game's scripts)
 #   --preload FILE      extra preload script after the patch set (tests, probes); repeatable
-#   --runtime FILE      also copy the runtime app to OUT/3ds/rmxp3ds/mkxp-z.3dsx
-#   --clean             delete OUT/rmxp3ds/games/ID first
+#   --runtime FILE      also copy the runtime app to OUT/3ds/portal-xp/portal-xp.3dsx
+#   --clean             delete OUT/portal-xp/games/ID first
 #   --dry-run           only check and report
 #   -h, --help          show this help
 #
@@ -42,7 +42,7 @@
 #
 # EXAMPLE
 #   converter/portal-xp-convert --game ~/games/essentials --out build/sd \
-#     --runtime runtime/build-3ds/mkxp/mkxp-z.3dsx
+#     --runtime dist/portal-xp.3dsx
 require 'optparse'
 require_relative 'lib/portal_xp/package'
 
