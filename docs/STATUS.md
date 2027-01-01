@@ -4,23 +4,29 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/midi`, engine `dev`
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/faster-loading`, engine `dev`
 
 ## Now
-Phase 2 is done. Eighth play session (17 minutes): no crash, nothing black, Focus Energy used twice. Textures
-on the map went back to 8 to 12 MB, or 17 to 22 with more maps around. The heap once had no block of 1 MB and
-continued in linear memory. How memory is handled: [MEMORY.md](MEMORY.md).
+Phase 2 is done. Goal of phase 3: no visible stutter. Twelfth play session (6 minutes, no crash): leaving a house
+again fell from 1.4 to 0.5 s and a second battle starts in half the time. The owner still notices stutter when
+walking and the first time on grass. Causes, from the log:
+- **Opening a file takes 20 ms on the console**, 7 s in the session, more than decoding. New characters,
+  doors, grass and menus all pay it. `apps/sdbench` measures it in detail.
+- 450 ms on each map change without images, and 60 to 110 ms when new events appear: not looked into yet.
 
 ## Next
-1. Confirm on the console that counting the heap without `mallinfo` saves about 20 ms per image
-   (`png files so far` in `session-log.txt`, the figure `memory`; about 0.5 s of a battle start).
-2. **Loading images**: reading the SD card takes half of the time, decoding a quarter. Then opening Ogg
-   songs, 0.45 s each, when a battle starts and ends ([PERFORMANCE.md](PERFORMANCE.md)).
-3. The rest of phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), then 500 ms garbage
-   collections, about 200 ms per message (cause unknown) and native sprite updates.
-4. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
+1. Result of `sdbench` from the console. Idea to confirm with it: copy each small file, the first time it is
+   used, into one cache file that stays open, written in the background. Nothing for the player to do.
+2. Ruby time on map changes and when events appear.
+3. Keep small images that are used often (grass, the player) when a battle needs memory: loaded 3 times.
+4. First load of an image: decode on the spare core, or ahead of time.
+5. Text of windows: the level up window still lays out and draws its text about four times.
+6. The rest of phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), saving, then native sprite updates.
+7. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
 
 ## Known facts
+- Pokémon Añil 4.14 is in `games/` on the owner's PC for phase 4: 26,571 files, its own sound bank, 44 MP3,
+  and a PC updater that the console does not need. Nothing looks encrypted so far.
 - Test console: New 2DS XL, always the same one. ftpd is installed.
 - ftpd drops connections now and then, and lists large directories very slowly. `push` retries and keeps
   a list of verified files on the card.
@@ -36,4 +42,4 @@ continued in linear memory. How memory is handled: [MEMORY.md](MEMORY.md).
   a free one for the app is still to be chosen.
 
 ## Waiting for the owner
-Nothing.
+Open the app `sdbench` once (about a minute), then ftpd.

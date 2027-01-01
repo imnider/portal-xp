@@ -41,6 +41,15 @@ begin
   (0...32).each { |y| (0...96).each { |x| inked += 1 if t.get_pixel(x, y).alpha > 0 } }
   check.call('draw_text', inked > 50, "#{inked} pixels")
 
+  # The engine keeps drawn texts: the second time must look the same, and another color must not
+  texts = [[255, 0, 0], [255, 0, 0], [0, 255, 0]].map do |rgb|
+    b = Bitmap.new(96, 32)
+    b.font.color = Color.new(*rgb)
+    b.draw_text(0, 0, 96, 32, 'Again')
+    b.raw_data
+  end
+  check.call('draw_text_again', texts[0] == texts[1] && texts[0] != texts[2], 'kept texts')
+
   log_line.call('stage blt')
   # Bitmap#blt compositing (bitmapBlit.frag) with opacity: onto transparent and opaque pixels
   near = ->(a, b) { a.zip(b).all? { |x, y| (x - y).abs <= 3 } }

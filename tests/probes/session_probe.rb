@@ -83,9 +83,9 @@ module PortalXPSession
       @frames[s] << ms
       return if ms < SLOW_MS || @slow.size >= 100
 
-      @slow << format('  slow %8.2f s %-7s %6.1f ms | images %d, %.1f ms | animations %d, %.1f ms | gc %d ms%s',
+      @slow << format('  slow %8.2f s %-7s %6.1f ms | images %d, %.1f ms | animations %d, %.1f ms | sounds %d, %.1f ms | gc %d ms%s',
                       now, s, ms, @count[:image], @cost[:image] * 1000, @count[:animation],
-                      @cost[:animation] * 1000, gc_ms, @files.empty? ? '' : " | #{@files.first(4).join(', ')}")
+                      @cost[:animation] * 1000, @count[:sound], @cost[:sound] * 1000, gc_ms, @files.empty? ? '' : " | #{@files.first(4).join(', ')}")
     end
 
     # Called when the player enters a tile: consecutive tiles give the real time per tile.
@@ -127,7 +127,7 @@ module PortalXPSession
       prof = PortalXPProfile.read
       lines << format('  memory: heap used %d of %d KiB, free %d (count off by %d) | linear free %d | textures %d, VRAM %d', *%w[heap_used_kb heap_total_kb heap_free_kb heap_count_error_kb linear_free_kb tex_linear_kb tex_vram_kb].map { |k| prof[k] })
       lines << "  textures: #{PortalXPProfile.texture_sizes[0, 260]}"
-      lines << format('  png files so far: %d, read %d ms, decode %d, upload %d, pack %d, memory %d', *%w[images read_ms decode_ms upload_ms pack_ms memory_ms].map { |k| prof["png_#{k}"] })
+      lines << format('  png files so far: %d, read %d ms, decode %d, upload %d, pack %d, memory %d, open %d, close %d, header %d, texture %d, keep %d', *%w[images read_ms decode_ms upload_ms pack_ms memory_ms open_ms close_ms begin_ms texture_ms keep_ms].map { |k| prof["png_#{k}"] })
       lines << format('  midi so far: %d songs, opened in %d ms, last one %d KiB, %.1f ms of core per second', *%w[songs open_ms kb ms_per_s].map { |k| prof["midi_#{k}"] })
       if now - (@live_at ||= now - LIVE_S) >= LIVE_S
         @live_at = now
@@ -178,6 +178,13 @@ module PortalXPSession
     end
   end
 
+  # Starting a sound or a song: opening its file, and decoding all of a sound effect.
+  module AudioHook
+    %i[bgm_play bgs_play me_play se_play].each do |name|
+      define_method(name) { |*args| PortalXPSession.measure(:sound) { super(*args) } }
+    end
+  end
+
   module SpritesetHook
     def addUserAnimation(*args)
       PortalXPSession.animation(args[0]) { super }
@@ -212,6 +219,7 @@ module PortalXPSession
     TRACE.disable
     Graphics.singleton_class.prepend(GraphicsHook)
     Bitmap.singleton_class.prepend(BitmapHook)
+    Audio.singleton_class.prepend(AudioHook)
     SaveData.singleton_class.prepend(SaveHook)
     Spriteset_Map.prepend(SpritesetHook)
     Game_Player.prepend(PlayerHook)
