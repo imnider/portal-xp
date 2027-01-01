@@ -4,17 +4,17 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 1, first map · **Branch:** `feat/wifi-sync`
+**Updated:** 2027-01-01 · **Phase:** 1 done, 2 next · **Branch:** `docs/close-phase-1`
 
 ## Now
 Second console run passed: the owner walked on the map, the engine log ends with `exit: clean shutdown`,
 and ftpd opened normally afterwards. Frame rates match the recorded baseline. Engine PRs #4 and #5 are
-merged, and the submodule is on `dev`. The owner has not yet said whether walking speed looks normal.
+merged, the submodule is on `dev`, and portal-xp PR #3 is merged. The owner has not yet said whether walking speed looks normal.
 
 ## Next
-1. Merge portal-xp PR #3 when CI passes.
-2. Start the engine over Wi-Fi once. This is untested since the black screen fix.
-3. Close phase 1 and start on native sprite updates, the largest part of the frame.
+1. Start the engine over Wi-Fi once. This is untested since the black screen fix.
+2. Phase 2: try new game, dialogue, menu, battle, save and audio on the console, and record failures, FPS
+   and memory. Speed work (native sprite updates first) is phase 3.
 
 ## Known facts
 - Test console: New 2DS XL, always the same one. ftpd is installed.
