@@ -1,0 +1,314 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Portal XP patch for Pokémon Essentials v21: no work in each frame for what cannot be seen or does nothing.
+# On a map with 96 events the game places every character, shadow and light again in each frame, also those
+# far off the screen, and goes through every event that stands still. (Essentials means to leave out
+# distant events, but never does: each one counts as updated in the frame before.) Here
+# - a character or light that is off the screen, and was when it was last placed, stays as it is;
+# - an event that stands still, runs nothing and is not under the player skips its update;
+# - the images of characters far from the screen are not all loaded when a map opens, but one in each of the
+#   following frames, or when they come near;
+# - empty pictures, and the shadows of the player from distant lights, are not gone through;
+# - the tint and the light of the time of day are worked out once per frame.
+# Each part is left out when the game or a plugin has its own version of the method.
+module PortalXP
+  module OffScreen
+    # Positions of characters and maps are in quarters of a pixel
+    MARGIN = 96 * 4 # around the screen: shadows, offsets, jumps
+
+    LOOK_AGAIN = 12 # frames, at most
+    @turn = 0
+    FAST = 32 * 4 # further than anything moves in a frame, also in a slow one
+
+    # Counts the frames in which the map is updated. A variable, because thousands of reads per frame add up.
+    $portal_xp_tick = 0
+
+    # Characters whose image is not loaded yet
+    WAITING = []
+
+    module Tick
+      def update
+        $portal_xp_tick += 1
+        super
+        sprite = WAITING.shift
+        sprite = WAITING.shift while sprite&.disposed?
+        sprite&.portal_xp_prepare
+      end
+    end
+
+    # The view jumps: everything is looked at again
+    module View
+      def display_x=(value)
+        $portal_xp_tick += LOOK_AGAIN if (value - @display_x.to_i).abs > FAST
+        super
+      end
+
+      def display_y=(value)
+        $portal_xp_tick += LOOK_AGAIN if (value - @display_y.to_i).abs > FAST
+        super
+      end
+    end
+
+    # For how many frames the character stays off the screen for sure: 0 if it may be on it
+    def self.away(character, width, height)
+      map = character.map
+      x = character.real_x - map.display_x
+      y = character.real_y - map.display_y
+      wide = MARGIN + (width * 4)
+      high = MARGIN + (height * 4)
+      far = [x - WIDTH - wide, -x - wide - (character.width * 128), y - HEIGHT - high, -y - high].max
+      far > 0 ? frames(far) : 0
+    end
+
+    # Not the same for all, or they would all be looked at in the same frame
+    def self.frames(far)
+      n = (far / FAST).to_i + 1
+      n < 7 ? n : [n, LOOK_AGAIN - (@turn = (@turn + 1) % 6)].min
+    end
+
+    module Character
+      UNKNOWN = 256 # pixels: the size of a character before its image is loaded
+
+      def update
+        c = @character
+        if @portal_xp_waiting.nil?
+          @portal_xp_waiting = c.is_a?(Game_Event) && c.animation_id == 0 && look_away
+          WAITING << self if @portal_xp_waiting
+        end
+        if @portal_xp_waiting
+          return if $portal_xp_tick < @portal_xp_away && c.real_x == @portal_xp_x && c.real_y == @portal_xp_y
+          return if c.animation_id == 0 && look_away
+
+          @portal_xp_waiting = false
+        end
+        if @portal_xp_away && c.animation_id == 0 && c.tile_id == @tile_id && c.character_name.equal?(@character_name)
+          # moved at once to another place: look
+          return if $portal_xp_tick < @portal_xp_away && c.real_x == @portal_xp_x && c.real_y == @portal_xp_y
+          return if look_away
+        end
+
+        super
+        @portal_xp_away = nil
+        return unless c.is_a?(Game_Event) && @animations.empty? && @loopAnimations.empty?
+
+        look_away
+      end
+
+      def portal_xp_prepare
+        return unless @portal_xp_waiting
+
+        @portal_xp_waiting = @portal_xp_away = false
+        update
+      end
+
+      private
+
+      def look_away
+        frames = OffScreen.away(@character, @cw || UNKNOWN, @ch || UNKNOWN)
+        return @portal_xp_away = nil if frames == 0
+
+        @portal_xp_x = @character.real_x
+        @portal_xp_y = @character.real_y
+        @portal_xp_away = $portal_xp_tick + frames
+      end
+    end
+
+    module Light
+      def update
+        return super if !@light || !@event
+
+        return if @portal_xp_away && $portal_xp_tick < @portal_xp_away
+
+        @portal_xp_size ||= [@light.bitmap.width, @light.bitmap.height].max
+        frames = OffScreen.away(@event, @portal_xp_size, @portal_xp_size)
+        super unless @portal_xp_away && frames > 0
+        @portal_xp_away = frames > 0 ? $portal_xp_tick + frames : nil
+      end
+    end
+
+    # The player has a shadow for every light of the map, and most are too far away to throw one
+    module Shadow
+      @frame = @of = @x = @y = nil
+      class << self
+        attr_reader :x, :y
+
+        def look(character)
+          frame = Graphics.frame_count
+          return if @frame == frame && @of.equal?(character)
+
+          map = character.map
+          @frame = frame
+          @of = character
+          @x = character.real_x - map.display_x
+          @y = character.real_y - map.display_y
+        end
+      end
+
+      def update
+        return if @portal_xp_far && $portal_xp_tick < @portal_xp_far
+
+        Shadow.look(@character)
+        map = @source.map
+        x = (@source.real_x - map.display_x - Shadow.x).abs
+        y = (@source.real_y - map.display_y - Shadow.y).abs
+        far = [x, y].max - ((@distancemax + 64) * 4)
+        if far > 0
+          self.opacity = 0 unless @portal_xp_far
+          @portal_xp_far = $portal_xp_tick + OffScreen.frames(far)
+          return
+        end
+        @portal_xp_far = nil
+        super
+      end
+    end
+
+    # A game has 100 pictures, nearly always empty: they are not gone through until one is shown
+    module Pictures
+      @changes = 0
+      class << self
+        attr_accessor :changes
+      end
+
+      module Picture
+        def show(*)
+          Pictures.changes += 1
+          super
+        end
+
+        def erase(*)
+          Pictures.changes += 1
+          super
+        end
+      end
+
+      module Global
+        def initialize(*)
+          super
+          @picture_sprites.extend(List)
+        end
+      end
+
+      module List
+        def each
+          return super unless block_given?
+          return self if @seen == Pictures.changes
+
+          super
+          # an empty one has no sprite
+          @seen = all? { |p| p.instance_variable_get(:@sprite).nil? } ? Pictures.changes : nil
+          self
+        end
+      end
+    end
+
+    module Event
+      def update
+        if @updated_last_frame && @move_type == 0 && !@interpreter && !@step_anime && !@need_refresh && !@starting &&
+           !@move_route_forcing && !@moveto_happened && !@move_timer && !@jump_timer &&
+           !@moved_this_frame && !@moved_last_frame && @trigger != 3 && @trigger != 4 &&
+           (@trigger != 2 || !at_coordinate?($game_player.x, $game_player.y))
+          @last_update_time = nil # no time has passed for it
+          return
+        end
+
+        super
+      end
+    end
+
+    module DayMinutes
+      def pbGetDayNightMinutes
+        frame = Graphics.frame_count
+        return @portal_xp_minutes if @portal_xp_frame == frame
+
+        @portal_xp_frame = frame
+        @portal_xp_minutes = super
+      end
+    end
+
+    module Tint
+      Black = Struct.new(:tone)
+
+      private
+
+      # Works the tone out for an object of its own, and gives it to all others in the same frame
+      def pbDayNightTint(object)
+        frame = Graphics.frame_count
+        if @@frame != frame || !@@map.equal?($game_map) || !@@scene.equal?($scene)
+          return super unless $scene.is_a?(Scene_Map)
+
+          @@frame = frame
+          @@map = $game_map
+          @@scene = $scene
+          super(@@shared)
+        end
+        t = @@shared.tone
+        object.tone.set(t.red, t.green, t.blue, t.gray)
+      end
+
+      def self.prepare
+        class_variable_set(:@@frame, nil)
+        class_variable_set(:@@map, nil)
+        class_variable_set(:@@scene, nil)
+        class_variable_set(:@@shared, Black.new(Tone.new(0, 0, 0, 0)))
+      end
+    end
+
+    # Whether a method is the one of these scripts of Essentials
+    def self.original?(owner, name, *scripts)
+      file, = owner.instance_method(name).source_location
+      scripts.any? { |s| file.to_s.include?(s) }
+    rescue NameError
+      false
+    end
+
+    # When the first map opens: all scripts and plugins are loaded
+    def self.install
+      return if @installed
+
+      @installed = true
+      const_set(:WIDTH, Graphics.width * 4) # known once the game has set its screen
+      const_set(:HEIGHT, Graphics.height * 4)
+      if original?(Sprite_Picture, :update, 'Sprite_Picture') && original?(Game_Picture, :show, 'Game_Picture') &&
+         original?(Game_Picture, :erase, 'Game_Picture') && original?(Spriteset_Global, :update, 'Spriteset_Global')
+        Game_Picture.prepend(Pictures::Picture)
+        Spriteset_Global.prepend(Pictures::Global)
+      end
+      install_sprites if original?(Game_Map, :display_x=, 'Game_Map') && original?(Game_Map, :display_y=, 'Game_Map')
+      if original?(Game_Event, :update, 'Game_Event') && original?(Game_Character, :update, 'Game_Character')
+        Game_Event.prepend(Event)
+      end
+      if original?(PBDayNight.singleton_class, :pbGetDayNightMinutes, 'Overworld_Time')
+        PBDayNight.singleton_class.prepend(DayMinutes)
+      end
+      if original?(Object, :pbDayNightTint, 'Overworld_Time')
+        Tint.prepare
+        Object.prepend(Tint)
+      end
+    end
+
+    def self.install_sprites
+      Game_Map.prepend(View)
+      Spriteset_Global.prepend(Tick)
+      Sprite_Character.prepend(Character) if original?(Sprite_Character, :update, 'Sprite_Character', 'Sprite_DynamicShadows')
+      Sprite_Shadow.prepend(Shadow) if Object.const_defined?(:Sprite_Shadow) && original?(Sprite_Shadow, :update, 'DynamicShadows')
+      %w[LightEffect_Basic LightEffect_DayNight].each do |name|
+        next unless Object.const_defined?(name) && original?(Object.const_get(name), :update, 'Overlays')
+
+        Object.const_get(name).prepend(Light)
+      end
+    end
+
+    module Install
+      def new(*)
+        OffScreen.install
+        super
+      end
+    end
+  end
+
+  TracePoint.new(:end) do |tp|
+    next unless tp.self.is_a?(Class) && tp.self.name == 'Scene_Map'
+
+    tp.disable
+    tp.self.singleton_class.prepend(OffScreen::Install)
+  end.enable
+end

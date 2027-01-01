@@ -80,7 +80,7 @@ row), close gaps. If all fails, the texture is empty and `mkxp-stderr.txt` says 
 | `check tile` | The atlas stays bounded and tiles come back right |
 | `check doors` | The largest tilesets load with 10 MB of heap taken away |
 | `check battle` | The bag opens in battle with 24 MB of textures taken away |
-| `check grass` | Animations at the same time leave no image behind (5 of 5 stayed without the patch) |
+| `check grass` | Animations at the same time leave no image behind (5 of 5 stayed without the patch), and the image is ready before the first step on grass |
 | `check attack` | The attacks with the largest images play with 12 MB of heap in pieces |
 | `check leak` | Menus, battles, a capture and whole maps leave no textures behind |
 

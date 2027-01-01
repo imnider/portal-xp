@@ -17,6 +17,7 @@ Everything runs in the development image through `scripts/px` (Git Bash on Windo
 | Convert a game | `scripts/px convert games/essentials-v21.1` |
 | Copy it to the console | `scripts/px push` |
 | Real game walking on maps (local) | `scripts/px check map` |
+| Everything on the screen is in its place, real game (local) | `scripts/px check visible` |
 | Play-session recorder on the real game (local) | `scripts/px check session` |
 | Largest images fit in memory, real game (local) | `scripts/px check doors` |
 | Bag in battle with little texture memory, real game (local) | `scripts/px check battle` |

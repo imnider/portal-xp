@@ -31,7 +31,7 @@ module PortalXPGrass
       return if @portal_xp_done
 
       @portal_xp_done = true
-      shown = 0
+      shown = left = ready = 0
       PortalXPGrass::ROUNDS.times do
         2.times do |i|
           spriteset.addUserAnimation(Settings::GRASS_ANIMATION_ID, 18 + i, 69, true, 1)
@@ -39,11 +39,14 @@ module PortalXPGrass
         end
         shown = [shown, PortalXPGrass.copies].max
         60.times { updateSpritesets; Graphics.update }
-        RPG::Cache.clear # pbSceneStandby, when a battle starts
+        disposeSpritesets # pbSceneStandby, when a battle starts
+        RPG::Cache.clear
+        left = [left, PortalXPGrass.copies].max
+        createSpritesets
+        ready += 1 if PortalXPGrass.copies == 1 # loaded before the first step on grass
       end
-      left = PortalXPGrass.copies
-      verdict = shown.zero? ? 'FAIL no animation was shown' : left.zero? ? 'PASS' : "FAIL #{left} copies left"
-      File.write(PortalXPGrass::RESULT, "PORTALXP_TEST grass #{verdict}\n  rounds #{PortalXPGrass::ROUNDS}, copies while shown #{shown}, left #{left}\n")
+      verdict = shown.zero? ? 'FAIL no animation was shown' : !left.zero? ? "FAIL #{left} copies left" : ready == PortalXPGrass::ROUNDS ? 'PASS' : "FAIL ready only #{ready} times"
+      File.write(PortalXPGrass::RESULT, "PORTALXP_TEST grass #{verdict}\n  rounds #{PortalXPGrass::ROUNDS}, copies while shown #{shown}, left #{left}, ready #{ready}\n")
     rescue StandardError => e
       File.write(PortalXPGrass::RESULT, "PORTALXP_TEST grass FAIL #{e.class}: #{e.message} #{e.backtrace&.first}\n")
       raise

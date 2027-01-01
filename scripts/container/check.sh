@@ -87,6 +87,8 @@ essentials() {
   smoke "$name" "$ENGINE" "$result" --sd-dir "$OUT/$name/sd/portal-xp=portal-xp" --timeout 600
 }
 check_map() { essentials map realmap map_probe; }
+# What the patch off_screen leaves out must not be noticed: everything on the screen is in its place.
+check_visible() { essentials visible realmap visible_probe map_probe; }
 # The session probe records while the map probe walks.
 check_session() { essentials session session map_probe session_probe; }
 # In and out of a house: the largest images of the game must fit in memory.
@@ -114,6 +116,6 @@ if [ "${1:-}" = --body ]; then "check_$2"; exit; fi
 [ $# -gt 0 ] || set -- all
 [ "$*" != all ] || set -- hello engine render title tile converter midi png filecache
 for c in "$@"; do
-  case "$c" in hello|engine|render|title|tile|converter|midi|png|filecache|map|session|doors|battle|leak|grass|attack) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
+  case "$c" in hello|engine|render|title|tile|converter|midi|png|filecache|map|visible|session|doors|battle|leak|grass|attack) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
 done
 printf '%s\n' "$@" | xargs -P "${PX_CHECKS:-3}" -I{} bash "$0" --one {}
