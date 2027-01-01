@@ -8,6 +8,9 @@ Needs a New 3DS or New 2DS XL with Luma3DS and the Homebrew Launcher, on the sam
 3. The program starts by itself. The test app shows `RMXP3DS_TEST hello PASS ... new3ds=1`.
 4. Press **START** to leave.
 
+The first version of this app hung on a black screen here (2026-12-31): it waited for a connection to
+the PC. If a program ever hangs like that, hold the power button until the console turns off.
+
 ## Fetch the results
 1. Open ftpd on the console. It shows an address with port 5000.
 2. On the PC: `scripts/px logs IP`. Files land in `console-results/`.
