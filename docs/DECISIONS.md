@@ -9,3 +9,4 @@
 | 5 | 2026-12-31 | Support only Essentials v21.1 at first. | One known target before generalizing. |
 | 6 | 2026-12-31 | Deploy builds and collect logs over Wi-Fi (3dslink, ftpd). | Owner's choice. |
 | 7 | 2026-12-31 | Build output goes on a Docker volume; `scripts/px` is the only entry point. | File access through a Windows bind mount is slow, and CI runs the same commands. |
+| 8 | 2026-12-31 | Measure on one console, a New 2DS XL. | Owner's choice; keeps measurements comparable. |

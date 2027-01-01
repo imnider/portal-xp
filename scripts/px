@@ -11,14 +11,18 @@
 # COMMANDS
 #   image               build the development image
 #   build [TARGET...]   hello, ruby, deps, engine or all (default: all); apps land in dist/
-#   check [NAME...]     hello, engine, render, title, tile or all (default: all), in Azahar
+#   check [NAME...]     hello, engine, render, title, tile, converter or all (default: all), in
+#                       Azahar; map (not in all) needs Essentials v21.1 in games/essentials-v21.1
+#   convert DIR [ARG..] convert a game into dist/sd, ready to copy to the SD card
 #   lint                shellcheck on every script
-#   send IP FILE        send a .3dsx to the Homebrew Launcher (press Y there first)
-#   logs IP             download test results from ftpd (port 5000) into console-results/
+#   send FILE [IP]      send a .3dsx to the Homebrew Launcher (press Y there first)
+#   logs [IP]           download test results from ftpd (port 5000) into console-results/
 #   shell               interactive shell in the container
 #   run CMD...          run a command in the container
 #
 # ENVIRONMENT
+#   PX_CONSOLE console address for send and logs; keep it in .px.local (ignored by Git) as a line
+#              PX_CONSOLE=192.168.0.10
 #   PX_IMAGE   image name (default: portal-xp-dev:local)
 #   PX_BUILD   volume name or absolute directory for build output (default: portal-xp-build)
 #   PX_USER    container user as UID:GID (default: the image's user)
@@ -33,6 +37,16 @@ IMAGE="${PX_IMAGE:-portal-xp-dev:local}"
 export MSYS_NO_PATHCONV=1 # Git Bash must not rewrite container paths
 HOST_ROOT="$ROOT"
 case "$(uname -s)" in MINGW*|MSYS*) HOST_ROOT="$(cd "$ROOT" && pwd -W)" ;; esac
+
+if [ -z "${PX_CONSOLE:-}" ] && [ -f "$ROOT/.px.local" ]; then
+  PX_CONSOLE="$(sed -n 's/^PX_CONSOLE=//p' "$ROOT/.px.local" | tail -n1 | tr -d '\r')"
+fi
+# console_ip [IP]: the argument, or PX_CONSOLE.
+console_ip() {
+  local ip="${1:-${PX_CONSOLE:-}}"
+  [ -n "$ip" ] || { echo "px: console address missing: pass it or set PX_CONSOLE in .px.local" >&2; exit 2; }
+  echo "$ip"
+}
 
 # in_container [DOCKER_ARG...] -- CMD...: runs CMD in a throwaway container.
 in_container() {
@@ -53,10 +67,17 @@ case "$cmd" in
   build) in_container -- bash scripts/container/build.sh "$@" ;;
   # No network: hermetic checks, and no emulator update dialog over the screenshots.
   check) in_container --network none -- bash scripts/container/check.sh "$@" ;;
+  convert)
+    game="${1:?px convert: DIR missing}"; shift
+    in_container --network none -- ruby converter/portal-xp-convert --game "$game" --out dist/sd \
+      --runtime dist/mkxp-z.3dsx "$@" ;;
   lint) in_container -- bash -c 'shellcheck scripts/px scripts/container/*.sh tests/smoke/*.sh .devcontainer/*.sh' ;;
-  send) in_container -- 3dslink -a "${1:?px send: IP missing}" "${2:?px send: FILE missing}" ;;
+  send)
+    file="${1:?px send: FILE missing}"
+    ip="$(console_ip "${2:-}")"
+    in_container -- 3dslink -a "$ip" "$file" ;;
   logs)
-    ip="${1:?px logs: IP missing}"
+    ip="$(console_ip "${1:-}")"
     dest="$ROOT/console-results/$(date +%Y%m%d-%H%M%S)"
     base="ftp://$ip:5000/rmxp3ds/test/"
     names="$(curl -fsS --connect-timeout 10 --list-only "$base" | tr -d '\r')"

@@ -26,6 +26,8 @@ scripts/px check    # boots them in a headless emulator
 `scripts/px --help` lists every command. To run on a console, see
 [docs/CONSOLE.md](docs/CONSOLE.md).
 
+To contribute or test on a console, read [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Layout
 | Path | Content |
 |---|---|
