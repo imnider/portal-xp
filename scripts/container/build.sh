@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Builds Portal XP targets inside the development container (see scripts/px build).
-# hello, ruby and deps do not depend on each other and build in parallel; engine links ruby and
+# hello, sdbench, ruby and deps do not depend on each other and build in parallel; engine links ruby and
 # deps, so it comes last. Full logs: /px-build/logs/.
 set -euo pipefail
 
@@ -14,6 +14,11 @@ build_hello() {
   cmake -S apps/hello -B "$OUT/hello" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN"
   cmake --build "$OUT/hello"
   cp "$OUT/hello/hello.3dsx" dist/
+}
+build_sdbench() {
+  cmake -S apps/sdbench -B "$OUT/sdbench" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN"
+  cmake --build "$OUT/sdbench"
+  cp "$OUT/sdbench/sdbench.3dsx" dist/
 }
 build_ruby() { bash engine/3ds/ruby/build.sh --build-dir "$OUT/ruby" --jobs "$JOBS"; }
 build_deps() { bash engine/3ds/deps/build.sh --build-dir "$OUT/deps" --jobs "$JOBS"; }
@@ -39,13 +44,13 @@ if [ "${1:-}" = --one ]; then "build_$2"; exit; fi
 
 [ $# -gt 0 ] || set -- all
 WANT=" $* "
-[ "$WANT" != " all " ] || WANT=" hello ruby deps engine "
+[ "$WANT" != " all " ] || WANT=" hello sdbench ruby deps engine "
 for t in $WANT; do
-  case "$t" in hello|ruby|deps|engine) ;; *) echo "build: unknown target: $t" >&2; exit 2 ;; esac
+  case "$t" in hello|sdbench|ruby|deps|engine) ;; *) echo "build: unknown target: $t" >&2; exit 2 ;; esac
 done
 
 pids=()
-for t in hello ruby deps; do
+for t in hello sdbench ruby deps; do
   case "$WANT" in *" $t "*) run "$t" & pids+=($!) ;; esac
 done
 status=0

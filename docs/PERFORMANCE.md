@@ -80,5 +80,20 @@ added up over all slow frames. The sessions were not the same route, so compare 
 More images were decoded because fewer stayed in memory: the image cache only used the heap, and only
 while 10 MB of it were free. About half of the 19.2 s is not decoding but what surrounds it, 20 ms per image.
 
-**MIDI music** (same session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
+**Images stay in memory** (twelfth session, 2027-01-01, same console, session recorder on, 6 min; portal-xp a35637d and its
+engine). Slow frames added up: images 13.3 s (19.2 before), the rest 15.0.
+
+| Moment | Eleventh session | Twelfth session |
+|---|---|---|
+| Leaving a house, first time | 1.3 to 1.5 s | 1.3 s |
+| Same, again | 1.3 to 1.5 s | 0.49 to 0.54 s, of which images 0.05 |
+| A wild battle starts | 1.2 to 1.4 s | 1.0 s first, 0.54 the second |
+| The party screen opens in battle, again | not compared | 0.22 s, of which images 0.05 |
+| First step on grass | not compared | 0.10 s, of which images 0.07 |
+
+345 images decoded: **opening the files 7.0 s (20 ms each)**, decoding 2.9, textures 0.9, uploading 0.6, asking for
+memory 0.6, packing 0.6, closing 0.6, reading 0.3, keeping 0.3. Opening also counts sounds. `apps/sdbench` measures
+why; no console result yet.
+
+**MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.

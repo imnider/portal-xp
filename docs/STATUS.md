@@ -4,29 +4,25 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/faster-loading`, engine `perf/sd-reading`
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `feat/faster-loading`, engine `dev`
 
 ## Now
-Phase 2 is done. Goal of phase 3: no visible stutter. Eleventh play session (6.5 minutes, no crash, sound
-right): garbage collection fell from 6.0 to 0.4 s of slow frames and sounds from 5.9 s to none. What is left
-is mostly images. These are done and **not measured on the console yet**:
-- Decoded images stay in linear memory, tilesets too (`ImageStore`). In the emulator the images of a second
-  battle take 117 ms, not 1870.
-- `pngreader.h` decodes PNG in place of libpng: 40 % less time in the emulator. Same pixels as libpng in all
-  24,310 images of Essentials and Añil that it reads; 46 are left to libpng.
-- `file_checks.rb`: asking whether an image exists no longer opens it (suspected cause of 250 ms per cursor
-  move in the party screen).
+Phase 2 is done. Goal of phase 3: no visible stutter. Twelfth play session (6 minutes, no crash): leaving a house
+again fell from 1.4 to 0.5 s and a second battle starts in half the time. The owner still notices stutter when
+walking and the first time on grass. Causes, from the log:
+- **Opening a file takes 20 ms on the console**, 7 s in the session, more than decoding. New characters,
+  doors, grass and menus all pay it. `apps/sdbench` measures it in detail.
+- 450 ms on each map change without images, and 60 to 110 ms when new events appear: not looked into yet.
 
 ## Next
-1. Play session on the console with the above. About 20 ms per image are neither reading nor decoding: the
-   log line `png files so far` now splits them (open, close, header, texture, keep). The emulator cannot
-   tell: there opening or closing a file takes exactly one frame.
-2. Open the pull requests: engine `perf/sd-reading`, then `feat/faster-loading` here.
-3. First load of an image: decode on the spare core, or ahead of time.
-4. Text of windows: the level up window still lays out and draws its text about four times.
-5. The rest of phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), saving (950 ms), then native
-   sprite updates.
-6. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
+1. Result of `sdbench` from the console. Idea to confirm with it: copy each small file, the first time it is
+   used, into one cache file that stays open, written in the background. Nothing for the player to do.
+2. Ruby time on map changes and when events appear.
+3. Keep small images that are used often (grass, the player) when a battle needs memory: loaded 3 times.
+4. First load of an image: decode on the spare core, or ahead of time.
+5. Text of windows: the level up window still lays out and draws its text about four times.
+6. The rest of phase 3: the slow moments in [PERFORMANCE.md](PERFORMANCE.md), saving, then native sprite updates.
+7. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
 
 ## Known facts
 - Pokémon Añil 4.14 is in `games/` on the owner's PC for phase 4: 26,571 files, its own sound bank, 44 MP3,
@@ -46,5 +42,4 @@ is mostly images. These are done and **not measured on the console yet**:
   a free one for the app is still to be chosen.
 
 ## Waiting for the owner
-A play session of about 5 minutes with the version above, entering and leaving houses, with two or more
-battles and the party screen.
+Open the app `sdbench` once (about a minute), then ftpd.

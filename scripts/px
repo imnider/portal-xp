@@ -10,7 +10,7 @@
 #
 # COMMANDS
 #   image               build the development image
-#   build [TARGET...]   hello, ruby, deps, engine or all (default: all); apps land in dist/
+#   build [TARGET...]   hello, sdbench, ruby, deps, engine or all (default: all); apps land in dist/
 #   check [NAME...]     hello, engine, render, title, tile, converter or all (default: all), in
 #                       Azahar; map, session, doors, battle, leak, grass and attack (not in all) need Essentials v21.1 in games/essentials-v21.1
 #   convert DIR [ARG..] convert a game for push; --export also writes dist/sd, to copy by hand
