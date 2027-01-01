@@ -8,7 +8,7 @@ module PortalXPGrass
   ROUNDS = 5
 
   def self.copies
-    GC.start
+    GC.start(immediate_mark: true, immediate_sweep: true)
     count = 0
     ObjectSpace.each_object(Bitmap) { |b| count += 1 if !b.disposed? && b.width == 768 && b.height == 384 }
     count

@@ -34,7 +34,7 @@ module PortalXPLeak
     def note(what)
       prof = PortalXPProfile.read
       @lines << format('%s, before collecting: textures %d KiB (%d)', what, prof['tex_linear_kb'] + prof['tex_vram_kb'], prof['tex_count'])
-      GC.start
+      GC.start(immediate_mark: true, immediate_sweep: true)
       prof = PortalXPProfile.read
       @sizes << prof['tex_linear_kb'] + prof['tex_vram_kb']
       @lines << format('%s: textures %d KiB (%d), linear free %d, heap %d', what, @sizes[-1], prof['tex_count'],
