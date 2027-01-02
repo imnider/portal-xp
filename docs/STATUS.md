@@ -4,7 +4,7 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-02 · **Phase:** 3, stability and speed · **Branch:** `perf/battle-end`, in both repositories
+**Updated:** 2027-01-02 · **Phase:** 3, stability and speed · **Branch:** `perf/texture-copy`, in both repositories
 
 ## Now
 Phase 2 is done. Goal of phase 3: no visible stutter. The owner finds walking more fluid, with a few stutters left, and
@@ -24,13 +24,11 @@ confirmed the texts on half transparent panels on the console. Done since the se
 ## Next
 1. Walking is at 60 FPS on the heaviest route and in the city, 57.5 on Route 1 (map 5) into the next town: grass is done,
    crossing into another map takes one frame of 24 to 39 ms.
-2. Start of a battle: 0.59 to 0.27 s, its images are read before by the free core. What is left: 125 ms of copying them to
-   textures, 33 of windows drawn again, the rest spread out (`profile longest`).
-   Party screen 0.52 to 0.23 s and bag 0.32 to 0.20, the same way, while the pause menu is open.
-   First attack 148 to 61 ms. End of a battle: a foe faints 115 to 45 ms, the victory 102 ms to none in sight.
-   **Next:** copying packed images to textures (`gl3dsUploadPacked`): 20 ms for 768x384. It is what is left of the start of a battle
-   (125 ms) and of the return to the map (92 ms, on a dark screen; its images are in memory, reading them ahead did not help).
-   Then the level up window, and `Fire3` again (was 0.44 s).
+2. Start of a battle: 0.59 to 0.22 s. Its images are read before by the free core and copied to textures in about half the time.
+   What is left: 87 ms of images, 33 of windows drawn again, the rest spread out (`profile longest`).
+   Party screen 0.52 to 0.23 s and bag 0.32 to 0.21. First attack 148 to 61 ms. End of a battle: a foe faints 115 to 45 ms, the
+   victory 102 ms to none in sight, the return to the map 95 to 82 ms on a dark screen.
+   **Next:** the level up window, not measured yet, and `Fire3` again (was 0.44 s).
 3. The owner asked for stress tests through the remote control: long walks, many battles and menus, little memory.
    Look at the heap: after a long session it was full once and went on in linear memory (23 MB free there).
 4. Phase 4. The patches in `converter/patches/` are for v21 only; no other game has been tried.

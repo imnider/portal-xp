@@ -240,6 +240,43 @@ begin
   end
   check.call('hidden_colour_stays_hidden', edges.max <= 8, "off by #{edges.inspect}")
 
+  # An image goes to its texture in one way from plain pixels, and in another from the packed copy of its file:
+  # both must look the same, also at the edges, which are drawn smoothed. Sizes with and without whole blocks of 8x8,
+  # rows of few colors, of one, and of too many for a palette.
+  Dir.mkdir('Pics') unless Dir.exist?('Pics')
+  # Not with to_file: the engine has changed the colours of hidden pixels by then
+  png = lambda do |w, h, pixels|
+    rows = Array.new(h) { |y| "\0".b + pixels.byteslice(y * w * 4, w * 4) }.join
+    chunk = ->(type, body) { [body.bytesize].pack('N') + type + body + [Zlib.crc32(type + body)].pack('N') }
+    "\x89PNG\r\n\x1A\n".b + chunk.call('IHDR', [w, h, 8, 6, 0, 0, 0].pack('NNC5')) +
+      chunk.call('IDAT', Zlib::Deflate.deflate(rows)) + chunk.call('IEND', '')
+  end
+  random = Random.new(5)
+  different = [[96, 104, 6], [77, 70, 6], [128, 96, 4000], [61, 33, 4000]].map do |w, h, colors|
+    made = Bitmap.new(w, h)
+    pixels = Array.new(w * h) do |i|
+      x = i % w; y = i / w
+      seen = y < 32 ? (x / 5 + y / 3).odd? : y < 64 ? (x - 30)**2 + (y - 52)**2 < 150 : random.rand(3) > 0
+      c = random.rand(colors)
+      [c * 37 & 255, c * 91 >> 2 & 255, c * 13 >> 4 & 255, seen ? [255, 255, 120][x % 3] : 0].pack('C4')
+    end.join
+    made.raw_data = pixels
+    File.binwrite("Pics/packed#{w}.png", png.call(w, h, pixels))
+    Bitmap.new("Pics/packed#{w}").dispose # from now on packed in memory
+    looks = [made, Bitmap.new("Pics/packed#{w}")].map do |bitmap|
+      sprite = Sprite.new
+      sprite.bitmap = bitmap
+      sprite.x = 11; sprite.y = 13; sprite.z = 90; sprite.zoom_x = sprite.zoom_y = 1.3
+      Graphics.update
+      picture = Graphics.snap_to_bitmap
+      look = picture.raw_data
+      [picture, sprite.bitmap, sprite].each(&:dispose)
+      look
+    end
+    looks[0].unpack('V*').zip(looks[1].unpack('V*')).count { |one, two| one != two }
+  end
+  check.call('packed_image_looks_the_same', different == [0, 0, 0, 0], different.inspect)
+
   log_line.call('stage screen scene')
   # Screen scene: 640x480 game screen, quadrants as one 64x64 bitmap scaled 5x
   bg = Sprite.new
