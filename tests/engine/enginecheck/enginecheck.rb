@@ -188,6 +188,29 @@ begin
   [copy, part].each(&:dispose)
   check.call('packed_images', same_raw && same_pixels && same_blt && same_clone,
              "raw #{same_raw}, pixels #{same_pixels}, blt #{same_blt}, clone #{same_clone}")
+  # images read on another core before they are needed: the right pixels, no file read by the game, a missing one is
+  # passed over, and an image written in between is not taken from before
+  noise = Bitmap.new(200, 300)
+  noise_raw = (0...300).flat_map { |y| (0...200).flat_map { |x| [x, y % 256, (x * y) % 256, 255] } }.pack('C*')
+  noise.raw_data = noise_raw
+  flat = Bitmap.new(300, 200)
+  flat.fill_rect(0, 0, 300, 200, Color.new(10, 200, 30))
+  noise.to_file('Pics/early1.png')
+  flat.to_file('Pics/early2.png')
+  PortalXPImages.prepare(%w[Pics/early1 Pics/not_there Pics/early2])
+  frames = 0
+  frames += 1 while PortalXPImages.left.positive? && frames < 600 && Graphics.update.nil?
+  read_before = PortalXPProfile.read['png_images']
+  early = %w[Pics/early1 Pics/early2].map { |n| Bitmap.new(n) }
+  by_game = PortalXPProfile.read['png_images'] - read_before
+  early_same = early[0].raw_data == noise_raw && early[1].get_pixel(299, 199).green.round == 200
+  flat.fill_rect(0, 0, 300, 200, Color.new(250, 0, 0))
+  flat.to_file('Pics/early2.png')
+  written = Bitmap.new('Pics/early2')
+  new_red = written.get_pixel(5, 5).red.round
+  [noise, flat, written, *early].each(&:dispose)
+  check.call('prepared_images', frames < 600 && by_game.zero? && early_same && new_red == 250,
+             "#{frames} frames, #{by_game} read by the game, same #{early_same}, red #{new_red}")
   # more textures than linear memory holds (60 of 1 MB in 40): the ones not in use are put away, and every
   # one must come back with its pixels, for reading and for drawing
   many = Array.new(60) do |i|

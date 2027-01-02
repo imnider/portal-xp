@@ -243,5 +243,20 @@ comes mostly with the change of map.
 25 images. Most are the same in every battle: cursors, panels and bars of the interface, about 300 ms. Hiding the white of
 transparent pixels (no light line around sprites any more) costs 25 ms more there, 389 to 414.
 
+Then, step by step, the longest frame of the first battle:
+
+| Change | Frame | Of it, images |
+|---|---|---|
+| Before | 588 ms | 412 ms |
+| Images read before by the free core (`PortalXPImages.prepare`, `battle_images.rb`) | 354 ms | 172 ms |
+| Packed images go to their texture faster | 323 ms | 142 ms |
+| Also the wild Pokémon of the map, the tall grass, the window frame and the list of the regional Pokédex (Route 1, two runs) | 266 and 281 ms | 127 and 124 ms |
+
+While the other core reads, in about a second after a map opens, no frame is late (60.3 FPS, worst 16.8 ms).
+From a packed image to a texture (mean of 8 times): 512x288 from 10.6 to 6.7 ms, 384x874 from 24.0 to 18.6. What
+did not help: writing the texture in its own order of 8x8 blocks, alone, took 10 % longer. Measured per pixel, the search
+for hidden pixels at the edges was the slow part (24 to 49 ns of about 65); it now looks at groups of 8 pixels.
+A name of a font that is not there cost 10 ms each time, for its line in the log: now it is written once.
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.
