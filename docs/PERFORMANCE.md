@@ -170,5 +170,18 @@ before 0.57), the party screen 0.43 to 0.46, a battle 0.29 to 0.55, the first ma
 What is left on Route 5 is mostly what is on the screen: 0.2 ms for each light, 0.1 for each shadow and character,
 and 1 ms for drawing the map.
 
+**Map changes.** Most of the time was the game's data, not its images: each change made the objects of four maps again,
+one of them only to see which song it has. The engine now keeps the last maps, the tile renderer unpacks rows
+instead of pixels, and autotiles and the grass image stay from one map to the next. Emulator, `transfer_player`;
+**not measured on the console yet**:
+
+| | Before | After |
+|---|---|---|
+| Leaving a building | 355 ms | 110 ms |
+| Entering it | 87 ms | 53 ms |
+
+Memory is the same after 40 changes. What is left: making the sprites and events of the map, and its first drawing.
+Calling back into Ruby for the encoding of every loaded text was measured too: 5 to 40 % of loading, not changed.
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.

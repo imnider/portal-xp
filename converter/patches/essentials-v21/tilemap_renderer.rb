@@ -11,6 +11,8 @@ module PortalXP
   class EssentialsTilemap
     AUTOTILE_SECONDS = 5 / 20.0 # Essentials' default autotile frame duration
 
+    KEPT_PIXELS = 1 << 20 # of autotiles that no map on the screen uses, for the next time
+
     attr_reader :viewport
     attr_accessor :ox, :oy, :visible # no effect, as in Essentials
 
@@ -90,6 +92,7 @@ module PortalXP
       key = [kind, name]
       if (entry = @sources[key])
         entry[1] += 1 # also revives an entry waiting for release_unused (map transfers)
+        @sources[key] = @sources.delete(key) # last used last
         return
       end
       release_unused(large_only: true) # the last map's tileset and the next one may not fit together
@@ -102,9 +105,10 @@ module PortalXP
         bitmap.dispose if own
         raise
       end
+      pixels = bitmap.width * bitmap.height
       keep = own && bitmap.mega? # read in place by the native side: alive until released
       bitmap.dispose if own && !keep
-      @sources[key] = [handle, 1, keep ? bitmap : nil]
+      @sources[key] = [handle, 1, keep ? bitmap : nil, pixels]
     end
 
     # Returns [bitmap, owned]. Images are loaded uncached and owned here: the native side copies
@@ -130,10 +134,19 @@ module PortalXP
     end
 
     # Releases sources nobody uses any more, once per frame: a map transfer removes and re-adds
-    # the same tileset, which then stays in the atlas instead of being decoded again.
+    # the same tileset, which then stays in the atlas instead of being decoded again. Autotiles are small and come
+    # back after every house: the last ones stay until they are too many.
     def release_unused(large_only: false)
-      @sources.delete_if do |_key, entry|
+      return unless @sources.any? { |_key, entry| entry[1] <= 0 }
+
+      unused = @sources.sum { |key, entry| key[0] == :autotile && entry[1] <= 0 ? entry[3] : 0 }
+      @sources.delete_if do |key, entry|
         next false if entry[1] > 0 || (large_only && !entry[2])
+        if key[0] == :autotile && !entry[2]
+          next false if unused <= KEPT_PIXELS
+
+          unused -= entry[3]
+        end
 
         @native.remove_source(entry[0])
         entry[2]&.dispose
