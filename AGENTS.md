@@ -25,7 +25,7 @@ Everything runs in the development image through `scripts/px` (Git Bash on Windo
 | Attacks with the largest images, real game (local) | `scripts/px check attack` |
 | Nothing stays in memory over many battles, menus and maps, real game (local) | `scripts/px check leak` |
 | SD card speed, on the console | `scripts/px build sdbench`, result in `sdbench.txt` |
-| PNG reader / file cache, on the PC | `scripts/px check png` / `scripts/px check filecache` |
+| PNG reader / file cache / map scanner, on the PC | `scripts/px check png` / `... filecache` / `... mapscan` |
 | Control the console for tests ([docs/REMOTE.md](docs/REMOTE.md)) | `scripts/px build remote`, `scripts/px remote state`, `... shot`, `... route walk` |
 | Remote control, in the emulator (local) | `scripts/px check remote` |
 | Lint scripts | `scripts/px lint` |

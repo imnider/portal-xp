@@ -274,5 +274,27 @@ Walking, the collector takes steps of about 2 ms and one of 6 to 7 every few sec
 it adds the time of a whole collection when it ends. Use the command `gc` of the remote probe, which logs each run.
 What did not help: giving the collector the time left over in each frame.
 
+**Entering rooms and joined maps** (2027-01-02, same console). Near a door the free core reads the map behind it, its tileset and
+its characters (`scanMap`, `map_images.rb`). Longest frame, while the screen is dark:
+
+| Room of the city (map 7) | Before | After |
+|---|---|---|
+| 13, in the file cache | 221 ms, then four of 24 to 25 in sight | 131 ms, none of those |
+| 13, files never opened | 236 ms, then four of 65 to 73 in sight | not measured: they are in the cache since |
+| 14 | 154 ms | 71 ms |
+| 11 and 10, large tilesets, with and without room for them (up to 2.25 MB if 5 MB of the heap stay free) | 401, 253 ms | 95, 75 ms |
+
+Crossing into a joined map: 62 ms, 42 of them for the sign with its name, whose text was drawn twice (`location_sign.rb`).
+Now 39 ms the first time and 24 to 28 after that.
+
+**First attack of a battle** (2027-01-02, same console, Pidgey, Scratch). The sheets of the moves of all Pokémon in the battle are read
+by the free core while the player chooses, and the table of animations while the map is dark (`attack_images.rb`):
+
+| Longest frame | Before | After |
+|---|---|---|
+| The attack | 148 ms (sheet 87, table 26) | 61 ms (sheet 27: to its texture) |
+| Opening the list of moves: `get_pixel` copied the whole image, 384x874, to read one color. The engine now reads only that pixel the first 16 times | 94 ms | 36 ms |
+| The foe's attack | 77 ms | 40 ms |
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.

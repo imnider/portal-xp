@@ -4,7 +4,7 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-02 · **Phase:** 3, stability and speed · **Branch:** `perf/gc`, engine `dev`
+**Updated:** 2027-01-02 · **Phase:** 3, stability and speed · **Branch:** `perf/prepare-maps`, in both repositories
 
 ## Now
 Phase 2 is done. Goal of phase 3: no visible stutter. The owner finds walking more fluid, with a few stutters left, and
@@ -17,14 +17,18 @@ confirmed the texts on half transparent panels on the console. Done since the se
 - A leak in Ruby itself on 32-bit processors is closed ([MEMORY.md](MEMORY.md)).
 - The shadows beside street lamps are right: Essentials draws them so.
 - Standing after entering a map: late frames from 1 in 10 to 1 in 367; the collector's longest run from 39 to 6 ms.
+- Rooms: no more stutters in sight after going in, and the dark frame is half to a quarter. Joined maps: 62 to 24-39 ms.
 
 ## Next
 1. Walking is at 60 FPS on the heaviest route and in the city, 57.5 on Route 1 (map 5) into the next town: grass is done,
-   crossing into another map still takes one frame of 50 to 60 ms.
+   crossing into another map takes one frame of 24 to 39 ms.
 2. Start of a battle: 0.59 to 0.27 s, its images are read before by the free core. What is left: 125 ms of copying them to
    textures, 33 of windows drawn again, the rest spread out (`profile longest`).
    Party screen 0.52 to 0.23 s and bag 0.32 to 0.20, the same way, while the pause menu is open.
-   **Next:** a building not entered before (0.46 s), level up window, large attack sheets (`Fire3`: 0.44 s).
+   First attack 148 to 61 ms. **Next:** the end of a battle (two frames of 100 to 120 ms), level up window, `Fire3` again (was 0.44 s).
+   **Sharper picture** (the owner finds it blurry next to the PC; for all games): it is drawn at 320x240, each sprite shrunk on its
+   own (`framebufferScalingFactor` 0.625). Drawing at the game's own 512x384 costs nothing measurable. Plan: that, then one reduction
+   that averages pixels, to the top screen's 800x240 mode (640x240 for the game), so nothing is lost sideways. Nearest pixel alone is worse.
 3. The owner asked for stress tests through the remote control: long walks, many battles and menus, little memory.
    Look at the heap: after a long session it was full once and went on in linear memory (23 MB free there).
 4. Phase 4. The patches in `converter/patches/` are for v21 only; no other game has been tried.
@@ -45,6 +49,9 @@ confirmed the texts on half transparent panels on the console. Done since the se
   forgets that the song of the map was paused. It comes back with the next song. Not patched.
 - MIDI music plays well on the console (owner, ninth session). Games without a sound bank stay without it:
   a free one for the app is still to be chosen.
+
+## Next time ftpd is open
+- Delete `sdmc:/portal-xp/cache/essentials-remote.idx`: an empty file that a test left there. Nothing uses it.
 
 ## Waiting for the owner
 Nothing. The console stays on with "Portal XP remote" open.
