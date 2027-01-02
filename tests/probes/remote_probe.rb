@@ -13,6 +13,8 @@
 #   profile [stop]     samples the Ruby code that runs; "stop" tells where the time went
 #   fail               an error that nothing handles and that has no backtrace: the app must show it, not crash
 #   maps               what the game and the map renderer know of the open maps, to find why one is not drawn
+#   still ID N         holds an animation of the map on its frame N, at the player; "still" alone ends it
+#   images             the images read since "mark", slowest first
 #   memory             heap, Ruby objects by type
 #   internals          Ruby's internal objects that became more since the last time
 #   warp MAP X Y       puts the player somewhere, without door or walk
@@ -28,7 +30,10 @@ module PortalXPRemoteProbe
 
   class << self
     def add_code(seconds) = @code += seconds
-    def add_image(seconds) = @images += seconds
+    def add_image(seconds, name = nil, bitmap = nil)
+      @images += seconds
+      @read << [name, seconds * 1000, "#{bitmap&.width}x#{bitmap&.height}"] if @read && name && @read.size < 400
+    end
 
     def frame(shown)
       now = System.uptime
@@ -68,11 +73,14 @@ module PortalXPRemoteProbe
       when 'state' then state
       when 'mark'
         @frames.clear
+        @read = []
         @marked = true
         'marked'
       when 'stats' then stats
       when 'fail' then 'failing'
       when 'maps' then maps
+      when 'still' then still(*args.map(&:to_i))
+      when 'images' then @read.sort_by { |_, ms, _| -ms }.first(25).map { |n, ms, size| format('%7.1f ms %s %s', ms, size, n) }.join("\n")
       when 'memory' then memory
       when 'profile' then args[0] == 'stop' ? profile : PortalXPRemote.profile_start
       when 'internals'
@@ -318,6 +326,19 @@ module PortalXPRemoteProbe
       out.join("\n")
     end
 
+    def still(id = nil, frame = 0)
+      @still&.dispose unless @still&.disposed?
+      @still = nil
+      return 'ended' unless id
+
+      @still = $scene.spriteset.addUserAnimation(id, $game_player.x, $game_player.y, true, 1)
+      animation = @still.instance_variable_get(:@animations)[0]
+      long = 1_000_000.0
+      animation.instance_variable_set(:@_animation_time_per_frame, long)
+      animation.instance_variable_set(:@_animation_timer_start, System.uptime - (long * (frame + 0.5)))
+      "frame #{frame} of #{$data_animations[id].frame_max}"
+    end
+
     def memory
       prof = PortalXPProfile.read
       GC.start
@@ -357,7 +378,7 @@ module PortalXPRemoteProbe
 
       a = System.uptime
       result = super
-      PortalXPRemoteProbe.add_image(System.uptime - a)
+      PortalXPRemoteProbe.add_image(System.uptime - a, args[0], result)
       result
     end
   end

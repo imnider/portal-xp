@@ -239,5 +239,9 @@ the moisture of berry plants far away is no longer placed either (`off_screen`).
 The whole stage of the route, which goes on into the next town, is at 57.5 FPS with 28 of 179 frames over 20 ms: what is left
 comes mostly with the change of map.
 
+**Start of a battle** (same day and console, first battle after the start, three runs): one frame of 0.54 s, of which 389 ms read
+25 images. Most are the same in every battle: cursors, panels and bars of the interface, about 300 ms. Hiding the white of
+transparent pixels (no light line around sprites any more) costs 25 ms more there, 389 to 414.
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.
