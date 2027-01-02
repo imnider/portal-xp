@@ -7,7 +7,9 @@
 # - an event that stands still, runs nothing and is not under the player skips its update;
 # - the images of characters far from the screen are not all loaded when a map opens, but one in each of the
 #   following frames, or when they come near;
+# - those that stay away for some frames are not even asked until then (SleepList);
 # - empty pictures, and the shadows of the player from distant lights, are not gone through;
+# - what the shadows of a character have in common is worked out once for all of them;
 # - the tint and the light of the time of day are worked out once per frame.
 # Each part is left out when the game or a plugin has its own version of the method.
 module PortalXP
@@ -32,6 +34,76 @@ module PortalXP
         sprite = WAITING.shift
         sprite = WAITING.shift while sprite&.disposed?
         sprite&.portal_xp_prepare
+      end
+    end
+
+    # The sprites of a map, its lights, or the shadows of a character. While the map is updated, `each` leaves out
+    # those that have said for how long they are away. Any jump of the tick, as when the view jumps, wakes all.
+    module SleepList
+      @updating = false
+      class << self
+        attr_accessor :updating
+      end
+
+      # Says until when it is away, or nil
+      module Sleeper
+        attr_reader :portal_xp_away
+      end
+
+      def each
+        return super unless block_given? && SleepList.updating
+
+        tick = $portal_xp_tick
+        if @size_then != size || tick - @tick > 1
+          @awake = to_a.dup
+          @asleep = {}
+          @size_then = size
+        elsif (due = @asleep.delete(tick))
+          @awake.concat(due)
+        end
+        @tick = tick
+        i = 0
+        while (sprite = @awake[i])
+          yield sprite
+          if Sleeper === sprite && (away = sprite.portal_xp_away) && away > tick
+            (@asleep[away] ||= []) << sprite
+            last = @awake.pop # takes its place
+            @awake[i] = last if i < @awake.size
+          else
+            i += 1
+          end
+        end
+        self
+      end
+
+      # Another sprite in the place of one
+      def []=(*)
+        @size_then = nil
+        super
+      end
+
+      def clear
+        @size_then = nil
+        super
+      end
+
+      module Map
+        def update
+          [@character_sprites, @usersprites].each { |list| list.extend(SleepList) if list && !(SleepList === list) }
+          before = SleepList.updating
+          SleepList.updating = true
+          super
+        ensure
+          SleepList.updating = before
+        end
+      end
+
+      # A character is put somewhere else at once
+      module Moved
+        def moveto(*)
+          $portal_xp_tick += LOOK_AGAIN
+          super
+        end
       end
     end
 
@@ -66,6 +138,8 @@ module PortalXP
     end
 
     module Character
+      include SleepList::Sleeper
+
       UNKNOWN = 256 # pixels: the size of a character before its image is loaded
 
       def update
@@ -113,6 +187,8 @@ module PortalXP
     end
 
     module Light
+      include SleepList::Sleeper
+
       def update
         return super if !@light || !@event
 
@@ -127,12 +203,15 @@ module PortalXP
 
     # The player has a shadow for every light of the map, and most are too far away to throw one
     module Shadow
+      include SleepList::Sleeper
+
       @frame = @of = @x = @y = nil
       class << self
-        attr_reader :x, :y
+        attr_reader :x, :y, :screen_x, :screen_y, :screen_z, :pattern, :direction, :shown, :blend, :bush
 
+        # What all shadows of a character need, once per frame
         def look(character)
-          frame = Graphics.frame_count
+          frame = $portal_xp_tick
           return if @frame == frame && @of.equal?(character)
 
           map = character.map
@@ -140,11 +219,59 @@ module PortalXP
           @of = character
           @x = character.real_x - map.display_x
           @y = character.real_y - map.display_y
+          @placed = false
+        end
+
+        def place(character, height)
+          return if @placed == height
+
+          @placed = height
+          @screen_x = ScreenPosHelper.pbScreenX(character)
+          @screen_y = ScreenPosHelper.pbScreenY(character)
+          @screen_z = ScreenPosHelper.pbScreenZ(character, height) - 1
+          @pattern = character.pattern
+          @direction = character.direction
+          @shown = !character.transparent
+          @blend = character.blend_type
+          @bush = character.bush_depth
         end
       end
 
+      # The same as in the game, when only places have changed since an update of the game's own
+      def portal_xp_place
+        c = @character
+        Shadow.place(c, @ch)
+        x = Shadow.screen_x
+        y = Shadow.screen_y
+        dx = ScreenPosHelper.pbScreenX(@source) - x
+        dy = ScreenPosHelper.pbScreenY(@source) - y
+        if (dx * dx) + (dy * dy) > @distancemax * @distancemax
+          self.opacity = 0
+          return
+        end
+        angle = self.angle
+        direction = Shadow.direction
+        direction = 10 - direction if angle > 90 || angle < -90
+        self.src_rect.set(Shadow.pattern * @cw, (direction - 2) / 2 * @ch, @cw, @ch)
+        y -= 5
+        dy += 5
+        self.visible = Shadow.shown
+        self.x = x
+        self.y = y
+        self.z = Shadow.screen_z
+        self.blend_type = Shadow.blend
+        self.bush_depth = Shadow.bush
+        @deltax = dx
+        @deltay = dy
+        @distance = (dx * dx) + (dy * dy)
+        self.opacity = @self_opacity * 13_000 / ((@distance * 370 / @distancemax) + 6000)
+        self.angle = 57.3 * Math.atan2(dx, dy)
+        @angle_trigo = self.angle + 90
+        @angle_trigo += 360 if @angle_trigo < 0
+      end
+
       def update
-        return if @portal_xp_far && $portal_xp_tick < @portal_xp_far
+        return if @portal_xp_away && $portal_xp_tick < @portal_xp_away
 
         Shadow.look(@character)
         map = @source.map
@@ -152,12 +279,21 @@ module PortalXP
         y = (@source.real_y - map.display_y - Shadow.y).abs
         far = [x, y].max - ((@distancemax + 64) * 4)
         if far > 0
-          self.opacity = 0 unless @portal_xp_far
-          @portal_xp_far = $portal_xp_tick + OffScreen.frames(far)
+          self.opacity = 0 unless @portal_xp_away
+          @portal_xp_away = $portal_xp_tick + OffScreen.frames(far)
           return
         end
-        @portal_xp_far = nil
+        @portal_xp_away = nil
+        c = @character
+        if @portal_xp_plain && c.tile_id == 0 && c.animation_id == 0 && c.character_name == @character_name &&
+           c.character_hue == @character_hue
+          return portal_xp_place
+        end
+
         super
+        # not with pieces of a tileset, images that move, angles that are left out, or an animation
+        @portal_xp_plain = @tile_id == 0 && @anglemin == 0 && @anglemax == 0 && @chbitmap.is_a?(AnimatedBitmap) &&
+                           @chbitmap.totalFrames <= 1 && @animations.empty? && @loopAnimations.empty? && self.opacity > 0
       end
     end
 
@@ -288,6 +424,10 @@ module PortalXP
     def self.install_sprites
       Game_Map.prepend(View)
       Spriteset_Global.prepend(Tick)
+      if original?(Spriteset_Map, :update, 'AnimationSprite', 'Spriteset_Map') && original?(Game_Character, :moveto, 'Game_Character')
+        Spriteset_Map.prepend(SleepList::Map)
+        Game_Character.prepend(SleepList::Moved)
+      end
       Sprite_Character.prepend(Character) if original?(Sprite_Character, :update, 'Sprite_Character', 'Sprite_DynamicShadows')
       Sprite_Shadow.prepend(Shadow) if Object.const_defined?(:Sprite_Shadow) && original?(Sprite_Shadow, :update, 'DynamicShadows')
       %w[LightEffect_Basic LightEffect_DayNight].each do |name|

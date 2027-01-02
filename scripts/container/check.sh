@@ -25,6 +25,13 @@ engine_smoke() {
 
 check_hello() { smoke hello dist/hello.3dsx hello; }
 check_engine() { engine_smoke engine mkxp --allow-lost-images; } # fills the memory on purpose
+# An error that no script handles ends in a message and an orderly exit.
+check_error() {
+  local dir=tests/engine/errorcheck
+  bash tests/smoke/azahar-smoke.sh --3dsx "$ENGINE" --result portal-xp/mkxp-stderr.txt --until '^exit: clean shutdown' \
+    --expect "^mkxp-z-3ds: .*Unplaced occurred" --screenshot dist/checks/error.png --timeout 60 \
+    --sd-file "$dir/mkxp.json=portal-xp/game/mkxp.json" --sd-file "$dir/errorcheck.rb=portal-xp/game/errorcheck.rb"
+}
 check_render() {
   ruby tests/engine/rendercheck/make-transmap.rb --out "$OUT/trans-map.png"
   engine_smoke render render --sd-file "$OUT/trans-map.png=portal-xp/game/trans-map.png"
@@ -127,8 +134,8 @@ fi
 if [ "${1:-}" = --body ]; then "check_$2"; exit; fi
 
 [ $# -gt 0 ] || set -- all
-[ "$*" != all ] || set -- hello engine render title tile converter midi png filecache
+[ "$*" != all ] || set -- hello engine error render title tile converter midi png filecache
 for c in "$@"; do
-  case "$c" in hello|engine|render|title|tile|converter|midi|png|filecache|map|visible|session|doors|battle|leak|grass|attack|remote) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
+  case "$c" in hello|engine|error|render|title|tile|converter|midi|png|filecache|map|visible|session|doors|battle|leak|grass|attack|remote) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
 done
 printf '%s\n' "$@" | xargs -P "${PX_CHECKS:-3}" -I{} bash "$0" --one {}

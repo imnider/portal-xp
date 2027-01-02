@@ -199,5 +199,31 @@ The routes were not exactly the same: the first one began in a small fenced area
 3.8 of drawing on average. The session recorder itself stopped the game for 60 to 180 ms every 10 s; it now waits for a
 moment without steps, so the numbers of earlier sessions are a little too high.
 
+**The game's own code, standing still** (2027-01-01, same console by remote control, 5 s per place; before: portal-xp
+8e6e4b3 with engine 69c7f6ae). Milliseconds of each frame, without drawing (about 6 more, unchanged):
+
+| | Map 41, 96 events | Map 7, city |
+|---|---|---|
+| Before | 12.5 | 8.8 |
+| Ruby without stack protection | 11.7 | 8.5 |
+| + sprites far away are not even asked, shadows share their work | 9.8 | 7.5 |
+| + battery asked now and then, not in each frame (1 ms in the system) | 8.4 | 6.0 |
+| 95th percentile of whole frames, before / after | 26.5 / 22.4 | 20.5 / 18.6 |
+
+Ruby with `-O3` was no better than with `-O2` (11.6 and 8.4) and is 0.5 MB larger. A sampling profiler for Ruby found the
+battery (`profile` in the remote control).
+
+The same version on `remote route walk 15` (timers on):
+
+| | FPS | 95th / 99th percentile | Longest | Frames over 20 ms |
+|---|---|---|---|---|
+| Route (map 41) | 59.9 (56.8 before) | 16.8 / 19.2 ms | 34.1 ms | 5 of 919 |
+| Town (map 5) | 60.3 (52.1) | 16.7 / 16.7 ms | 16.8 ms | 0 of 218 |
+| City (map 7) | 59.7 (58.1) | 17.1 / 18.5 ms | 51.3 ms | 3 of 550 |
+| Door, in and out | 56.8 (56.6) | 17.3 / 19.3 ms | 460 ms, first entry | 5 of 629 |
+| Party screen | 54.8 (52.7) | 23.6 / 41.1 ms | 440 ms, first time | 77 of 864 |
+
+Left on maps: garbage collection (11 to 18 ms, in 5 of the 8 late frames) and crossing into another map (51 ms).
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.

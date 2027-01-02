@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # scripts/px remote route walk [SECONDS]: continues the saved game of Essentials v21.1, then walks on three
 # maps, through a door and opens the party screen. Positions are of its sample maps. Pictures and numbers go to console-results/.
+$stdout.sync = true
 seconds = (ARGV[2] || 15).to_i
 dir = Time.now.strftime('console-results/%Y%m%d-%H%M%S-walk')
 FileUtils.mkdir_p(dir)
 remote = Remote.wait(10)
+# A route that was cut short can leave a menu or a battle open
+remote = remote.restart unless %w[title map].include?(remote.state['state'])
 report = []
 note = lambda do |text|
   puts text
@@ -33,8 +36,10 @@ end
 
 note.call(remote.ping)
 start = Time.now
-until remote.state['state'] == 'map'
-  raise "still not on a map: #{remote.state}" if Time.now > start + 90
+until (now = remote.state)['state'] == 'map'
+  # A in a menu would use or give items, again and again
+  raise "not on the way to a map: #{now}" unless %w[title message].include?(now['state'])
+  raise "still not on a map: #{now}" if Time.now > start + 90
 
   remote.press('A', 80, pause: 0.5)
 end

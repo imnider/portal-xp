@@ -10,6 +10,8 @@
 #   doors              events that lead to another map: ID:X,Y>MAP
 #   events TEXT        events of the map with this in their name: ID:X,Y NAME
 #   enter ID           walks to such an event and into it
+#   profile [stop]     samples the Ruby code that runs; "stop" tells where the time went
+#   fail               an error that nothing handles and that has no backtrace: the app must show it, not crash
 #   memory             heap, Ruby objects by type
 #   internals          Ruby's internal objects that became more since the last time
 #   warp MAP X Y       puts the player somewhere, without door or walk
@@ -42,6 +44,7 @@ module PortalXPRemoteProbe
       return unless line
 
       PortalXPRemote.reply(answer(line).to_s)
+      raise Unplaced, 'on purpose' if line == 'fail'
       @last = System.uptime
     end
 
@@ -54,6 +57,9 @@ module PortalXPRemoteProbe
       'map'
     end
 
+    # As Ruby's own errors when memory or the stack runs out
+    Unplaced = Class.new(StandardError) { def backtrace = nil }
+
     def answer(line)
       what, *args = line.split
       case what
@@ -63,7 +69,9 @@ module PortalXPRemoteProbe
         @marked = true
         'marked'
       when 'stats' then stats
+      when 'fail' then 'failing'
       when 'memory' then memory
+      when 'profile' then args[0] == 'stop' ? profile : PortalXPRemote.profile_start
       when 'internals'
         now = PortalXPRemote.internals
         more = now.map { |k, n| [k, n - (@internals || now)[k].to_i] }.select { |_, n| n > 5 }.sort_by { |_, n| -n }
@@ -201,6 +209,9 @@ module PortalXPRemoteProbe
     end
 
     # Time of a method in each frame, with what it calls
+    # The clock as it is before anything is timed: a timed System.uptime would call itself without end
+    CLOCK = System.method(:uptime)
+
     def time(name)
       owner, method = name.split(/[#.]/)
       method, owner = owner, nil unless method
@@ -210,12 +221,12 @@ module PortalXPRemoteProbe
 
       target.prepend(Module.new do
         define_method(method) do |*args, **keys, &block|
-          a = System.uptime
+          a = CLOCK.call
           begin
             super(*args, **keys, &block)
           ensure
             key = args[0].is_a?(Symbol) ? "#{name}:#{args[0]}" : name
-            PortalXPRemoteProbe.times[key] = (PortalXPRemoteProbe.times[key] || 0) + System.uptime - a
+            PortalXPRemoteProbe.times[key] = (PortalXPRemoteProbe.times[key] || 0) + CLOCK.call - a
           end
         end
       end)
@@ -260,6 +271,16 @@ module PortalXPRemoteProbe
       end
       @frames.clear
       lines.join("\n")
+    end
+
+    def profile
+      samples, lines, with = PortalXPRemote.profile_stop
+      share = ->(n) { format('%5.1f %%', n * 100.0 / samples) }
+      own = Hash.new(0)
+      lines.each { |k, n| own[k[/\A(.*) \(/, 1]] += n }
+      top = ->(hash, count) { hash.sort_by { |_, n| -n }.first(count).map { |k, n| "#{share[n]} #{k}" } }
+      "#{samples} samples\nmethods, themselves:\n#{top[own, 40].join("\n")}\n" \
+        "methods with what they call:\n#{top[with, 50].join("\n")}\nlines:\n#{top[lines, 40].join("\n")}"
     end
 
     def memory
