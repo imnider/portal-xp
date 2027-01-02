@@ -227,5 +227,17 @@ Route 1 was measured in a second run: in the first one the test moved the player
 outside the map, all black. The route now stops when the screen is black. Left on maps: a row of frames of 21 to 35 ms on
 Route 1, garbage collection (11 to 20 ms) and crossing into another map (51 ms).
 
+**Running on grass** (same day and console, Route 1, tiles 18,2 to 18,23, timers on in both). Each step made 16 sprites for
+an animation that uses one, and moved them all several times per frame. Patch `animation_cells` makes those that are used;
+the moisture of berry plants far away is no longer placed either (`off_screen`).
+
+| | FPS | 95th percentile | Frames over 20 ms |
+|---|---|---|---|
+| Before | 56.1 | 23.7 ms | 19 of 168 |
+| After, two runs | 59.3, 60.0 | 18.9, 17.6 ms | 6 of 222, 5 of 223 |
+
+The whole stage of the route, which goes on into the next town, is at 57.5 FPS with 28 of 179 frames over 20 ms: what is left
+comes mostly with the change of map.
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.

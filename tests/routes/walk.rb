@@ -26,8 +26,9 @@ measure = lambda do |name, &block|
   seen.call(name)
   remote.say('mark')
   block.call
+  stats = remote.say('stats') # before the picture, which takes time from the game
   seen.call(name)
-  note.call("== #{name} (#{at.call.join(' ')})\n#{remote.say('stats')}")
+  note.call("== #{name} (#{at.call.join(' ')})\n#{stats}")
   File.binwrite("#{dir}/#{name}.png", remote.shot)
 end
 # Waits for the end of a walk

@@ -201,6 +201,22 @@ module PortalXP
       end
     end
 
+    # How wet the ground of a berry plant is
+    module Moisture
+      include SleepList::Sleeper
+
+      def update
+        return super if !@sprite || !@event
+        return if @portal_xp_away && $portal_xp_tick < @portal_xp_away
+
+        frames = OffScreen.away(@event, 32, 32)
+        plant = @event.variable
+        nothing = @moisture_stage == -1 && !(plant.is_a?(BerryPlantData) && plant.planted?)
+        super unless nothing || (@portal_xp_away && frames > 0)
+        @portal_xp_away = frames > 0 ? $portal_xp_tick + frames : nil
+      end
+    end
+
     # The player has a shadow for every light of the map, and most are too far away to throw one
     module Shadow
       include SleepList::Sleeper
@@ -430,6 +446,9 @@ module PortalXP
       end
       Sprite_Character.prepend(Character) if original?(Sprite_Character, :update, 'Sprite_Character', 'Sprite_DynamicShadows')
       Sprite_Shadow.prepend(Shadow) if Object.const_defined?(:Sprite_Shadow) && original?(Sprite_Shadow, :update, 'DynamicShadows')
+      if Object.const_defined?(:BerryPlantMoistureSprite) && original?(BerryPlantMoistureSprite, :update, 'BerryPlants')
+        BerryPlantMoistureSprite.prepend(Moisture)
+      end
       %w[LightEffect_Basic LightEffect_DayNight].each do |name|
         next unless Object.const_defined?(name) && original?(Object.const_get(name), :update, 'Overlays')
 

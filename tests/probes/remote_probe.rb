@@ -220,8 +220,11 @@ module PortalXPRemoteProbe
       method, owner = owner, nil unless method
       target = owner ? Object.const_get(owner) : Object
       target = target.singleton_class if name.include?('.')
+      return name if (@timed ||= []).include?(name) # a second timer would only take time
+
       return "#{name}:unknown" unless target.method_defined?(method) || target.private_method_defined?(method)
 
+      @timed << name
       target.prepend(Module.new do
         define_method(method) do |*args, **keys, &block|
           a = CLOCK.call
