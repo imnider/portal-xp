@@ -322,5 +322,28 @@ size would take nearly all of the 6 MB of video memory.
 The sampling profile blamed `Font#initialize` for the last one: it charges the time of an image to what runs right after it. Time the methods
 (`time` in the remote control) before changing anything.
 
+**Packed images to textures, again** (2027-01-02, same console, engine d9930905 against 87aa8326). Both ways ran on the same 88 images of the game, one
+after the other, and gave the same pixels. Now palette entries are converted once per strip and written straight in the order of
+the GPU, blocks of one color are filled, and hidden pixels are found from the palette:
+
+| Image | Before | After |
+|---|---|---|
+| 384x874 | 17.1 ms | 10.8 ms |
+| 768x384 | 13.3 ms | 6.0 ms |
+| 960x384 | 20.8 ms | 10.4 ms |
+| 512x384, without hidden pixels | 5.4 ms | 1.1 ms |
+| All 88 | 169 ms | 99 ms |
+
+The longest frame at the start of a battle, on sand, one run each:
+
+| Change | Frame | Of it, images |
+|---|---|---|
+| Before | 272 ms | 136 ms |
+| The faster copy | 245 ms | 112 ms |
+| Also read before: the ground of the tile the player is on, the arrow of messages, `black_square` | 236 ms | 101 ms |
+| Also the shadows and the burst of the ball | 223 ms | 87 ms |
+
+Looking at the ground on each step costs 0.01 ms per frame. Return to the map: 92 to 82 ms. Party and bag gain little, 238 to 227 and 209 to 206.
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.
