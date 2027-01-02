@@ -115,6 +115,10 @@ module PortalXPRemoteProbe
         args[2..].each_with_index { |move, i| pokemon.moves[i] = Pokemon::Move.new(move.to_sym) }
         $player.party << pokemon
         "party of #{$player.party.size}"
+      when 'almost' # one point below the next level
+        first = $player.first_able_pokemon
+        first.exp = first.growth_rate.minimum_exp_for_level(first.level + 1) - 1
+        "#{first.name} #{first.level}"
       when 'battle'
         @battle = [args[0].to_sym, args[1].to_i]
         'battle starts'

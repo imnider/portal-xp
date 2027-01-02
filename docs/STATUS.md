@@ -4,7 +4,22 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-02 · **Phase:** 3, stability and speed · **Branch:** `perf/texture-copy`, in both repositories
+**Updated:** 2027-01-02 · **Phase:** 3, stability and speed · **Branch:** `perf/window-text` (the engine stays on `dev`)
+
+## Resume here
+Start here when the owner says "Continuamos". PC and console were turned off: ask them to open "Portal XP remote" first.
+
+The work in progress is `converter/patches/essentials-v21/window_text.rb`, **written but never run, no check passed**. Do not merge it as it is.
+- Problem, measured: each of the two windows with the stats after a level up stops the battle, 146 and 133 ms (167 and 151 with the
+  methods timed). Text is laid out and drawn twice, letter by letter, four times per letter: `draw_text` 67 ms, `text_size` 19.
+- Idea: the patch only marks the window, and lays out and draws its text once, right before the screen is shown.
+1. Convert, `scripts/px remote sync`, gain a level on the console and compare. The new probe command `almost` leaves the first Pokémon one
+   point below the next level; then `battle PIDGEY 3` and press A. Start `profile longest` before the battle ends. Look at the pictures.
+2. To look at: `location_sign.rb` takes its window out of `WindowRefresh::PENDING` to draw the border one frame later, and a text still
+   waiting may put it back. Measure the sign after entering a map again (7 ms per frame before it was fixed).
+3. If it helps: lint, all 19 checks, PERFORMANCE.md, pull request. If more is needed: `draw_text` takes about 0.17 ms per letter although
+   the engine keeps letters as textures.
+4. Then `Fire3`, and the stress tests below.
 
 ## Now
 Phase 2 is done. Goal of phase 3: no visible stutter. The owner finds walking more fluid, with a few stutters left, and
@@ -28,7 +43,7 @@ confirmed the texts on half transparent panels on the console. Done since the se
    What is left: 87 ms of images, 33 of windows drawn again, the rest spread out (`profile longest`).
    Party screen 0.52 to 0.23 s and bag 0.32 to 0.21. First attack 148 to 61 ms. End of a battle: a foe faints 115 to 45 ms, the
    victory 102 ms to none in sight, the return to the map 95 to 82 ms on a dark screen.
-   **Next:** the level up window, not measured yet, and `Fire3` again (was 0.44 s).
+   **Next:** the level up window (see above) and `Fire3` again (was 0.44 s).
 3. The owner asked for stress tests through the remote control: long walks, many battles and menus, little memory.
    Look at the heap: after a long session it was full once and went on in linear memory (23 MB free there).
 4. Phase 4. The patches in `converter/patches/` are for v21 only; no other game has been tried.
@@ -55,4 +70,4 @@ confirmed the texts on half transparent panels on the console. Done since the se
 - Delete `slow.txt` and `portal-xp/preload/slow_probe.rb` in `sdmc:/portal-xp/games/essentials/`: a log of a test, not in use either.
 
 ## Waiting for the owner
-Nothing. The console stays on with "Portal XP remote" open.
+To open "Portal XP remote" on the console when they come back.
