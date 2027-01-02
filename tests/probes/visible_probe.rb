@@ -20,6 +20,7 @@ module PortalXPVisible
 
     def check(scene)
       night if @frames == 0
+      windows if @frames == 10
       @frames += 1
       raise 'visible_probe: no light was seen' if @frames == 150 && @lights == 0
       bad = []
@@ -38,6 +39,37 @@ module PortalXPVisible
       @want ||= PBDayNight::HOURLY_TONES[19]
       tone(scene.map_renderer, 'the map', bad)
       raise "visible_probe: #{bad.size} out of place: #{bad.first(4).join('; ')}" unless bad.empty?
+    end
+
+    # A window that moves without a refresh has each of its sprites where the refresh of the game puts them
+    def windows
+      quick = 0
+      [Window_AdvancedTextPokemon.new('Some place'), Window_CommandPokemon.new(%w[One Two Three])].each do |w|
+        [255, 120].each do |openness|
+          w.openness = openness
+          PortalXP::WindowRefresh.flush
+          [[0, 0], [5, -40], [0, -39.6], [0, -12.3], [0, -0.4], [3.7, 0.0], [3.7, 8.5], [100, 200], [100, 200]].each do |x, y|
+            w.x = x
+            w.y = y
+            quick += 1 unless PortalXP::WindowRefresh::PENDING.key?(w)
+            PortalXP::WindowRefresh.flush
+            got = places(w)
+            w.portal_xp_refresh(false)
+            wrong = got.reject { |k, v| places(w)[k] == v }
+            raise "visible_probe: #{w.class} at #{x}, #{y}: #{wrong} not #{places(w).slice(*wrong.keys)}" unless wrong.empty?
+
+            w.send(:privRefresh)
+            PortalXP::WindowRefresh.flush
+          end
+        end
+        w.dispose
+      end
+      raise "visible_probe: #{quick} windows moved without a refresh" unless quick == 18
+      $stderr.puts('visible: windows in their place')
+    end
+
+    def places(window)
+      window.instance_variable_get(:@sprites).transform_values { |s| [s.x, s.y, s.ox, s.oy, s.zoom_x, s.zoom_y, s.visible] }
     end
 
     # Lights are only drawn in the dark. It is always 19:00, when the map is tinted.

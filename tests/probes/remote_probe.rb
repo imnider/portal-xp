@@ -12,6 +12,7 @@
 #   enter ID           walks to such an event and into it
 #   profile [longest]  samples the Ruby code that runs, or keeps only the longest frame;
 #   profile stop       tells where the time went
+#   gc [stop]          notes each run of the garbage collector; "stop" adds them up and lists the longest
 #   fail               an error that nothing handles and that has no backtrace: the app must show it, not crash
 #   maps               what the game and the map renderer know of the open maps, to find why one is not drawn
 #   still ID N         holds an animation of the map on its frame N, at the player; "still" alone ends it
@@ -86,6 +87,7 @@ module PortalXPRemoteProbe
       when 'preparing' then PortalXPImages.left.to_s
       when 'memory' then memory
       when 'profile' then args[0] == 'stop' ? profile : PortalXPRemote.profile_start(args[0] == 'longest')
+      when 'gc' then args[0] == 'stop' ? gc_runs : PortalXPRemote.gc_log(true)
       when 'internals'
         now = PortalXPRemote.internals
         more = now.map { |k, n| [k, n - (@internals || now)[k].to_i] }.select { |_, n| n > 5 }.sort_by { |_, n| -n }
@@ -307,6 +309,20 @@ module PortalXPRemoteProbe
       top = ->(hash, count) { hash.sort_by { |_, n| -n }.first(count).map { |k, n| "#{share[n]} #{k}" } }
       "#{total / 1000} ms\nmethods, themselves:\n#{top[own, 40].join("\n")}\n" \
         "methods with what they call:\n#{top[with, 50].join("\n")}\nlines:\n#{top[lines, 40].join("\n")}"
+    end
+
+    def gc_runs
+      runs = PortalXPRemote.gc_log(false)
+      kinds = runs.group_by { |_, _, what| what.empty? ? 'a step' : what }
+      lines = kinds.map do |what, list|
+        us = list.map { |r| r[1] }.sort
+        format('%-20s %5d times, %7.1f ms in all, median %.1f, longest %.1f', what, us.size, us.sum / 1000.0, us[us.size / 2] / 1000.0, us[-1] / 1000.0)
+      end
+      longest = runs.sort_by { |r| -r[1] }.first(12).map { |at, us, what| format('%7.2f s %6.1f ms %s', at, us / 1000.0, what) }
+      stat = GC.stat
+      numbers = %i[minor_gc_count major_gc_count heap_live_slots old_objects remembered_wb_unprotected_objects
+                   malloc_increase_bytes_limit oldmalloc_increase_bytes_limit].map { |k| "#{k} #{stat[k]}" }
+      [*lines, 'longest:', *longest, numbers.join(', '), GC.latest_gc_info.to_s].join("\n")
     end
 
     def maps
