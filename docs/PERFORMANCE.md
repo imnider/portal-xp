@@ -218,12 +218,26 @@ The same version on `remote route walk 15` (timers on):
 | | FPS | 95th / 99th percentile | Longest | Frames over 20 ms |
 |---|---|---|---|---|
 | Route (map 41) | 59.9 (56.8 before) | 16.8 / 19.2 ms | 34.1 ms | 5 of 919 |
-| Town (map 5) | 60.3 (52.1) | 16.7 / 16.7 ms | 16.8 ms | 0 of 218 |
+| Route 1 (map 5) into the next town | 55.0 (52.1) | 22.6 / 35.5 ms | 62.4 ms | 30 of 176 |
 | City (map 7) | 59.7 (58.1) | 17.1 / 18.5 ms | 51.3 ms | 3 of 550 |
 | Door, in and out | 56.8 (56.6) | 17.3 / 19.3 ms | 460 ms, first entry | 5 of 629 |
 | Party screen | 54.8 (52.7) | 23.6 / 41.1 ms | 440 ms, first time | 77 of 864 |
 
-Left on maps: garbage collection (11 to 18 ms, in 5 of the 8 late frames) and crossing into another map (51 ms).
+Route 1 was measured in a second run: in the first one the test moved the player in the middle of a step, which left the view
+outside the map, all black. The route now stops when the screen is black. Left on maps: a row of frames of 21 to 35 ms on
+Route 1, garbage collection (11 to 20 ms) and crossing into another map (51 ms).
+
+**Running on grass** (same day and console, Route 1, tiles 18,2 to 18,23, timers on in both). Each step made 16 sprites for
+an animation that uses one, and moved them all several times per frame. Patch `animation_cells` makes those that are used;
+the moisture of berry plants far away is no longer placed either (`off_screen`).
+
+| | FPS | 95th percentile | Frames over 20 ms |
+|---|---|---|---|
+| Before | 56.1 | 23.7 ms | 19 of 168 |
+| After, two runs | 59.3, 60.0 | 18.9, 17.6 ms | 6 of 222, 5 of 223 |
+
+The whole stage of the route, which goes on into the next town, is at 57.5 FPS with 28 of 179 frames over 20 ms: what is left
+comes mostly with the change of map.
 
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.

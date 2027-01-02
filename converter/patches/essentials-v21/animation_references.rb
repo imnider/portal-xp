@@ -51,6 +51,7 @@ module PortalXP
     next unless tp.self.is_a?(Class) && tp.self.name == 'SpriteAnimation'
 
     tp.disable
+    tp.self.prepend(AnimationCells::Animation) # first, so that what follows also sees its sprites
     tp.self.prepend(AnimationReferences)
   end.enable
 end

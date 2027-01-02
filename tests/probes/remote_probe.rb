@@ -12,6 +12,7 @@
 #   enter ID           walks to such an event and into it
 #   profile [stop]     samples the Ruby code that runs; "stop" tells where the time went
 #   fail               an error that nothing handles and that has no backtrace: the app must show it, not crash
+#   maps               what the game and the map renderer know of the open maps, to find why one is not drawn
 #   memory             heap, Ruby objects by type
 #   internals          Ruby's internal objects that became more since the last time
 #   warp MAP X Y       puts the player somewhere, without door or walk
@@ -39,6 +40,7 @@ module PortalXPRemoteProbe
       @gc = gc
       @last = now
       watch_walk if @way
+      warp_now if @warp && !$game_player.moving? && !$game_player.jumping?
       @code = @images = 0.0
       line = PortalXPRemote.message
       return unless line
@@ -70,6 +72,7 @@ module PortalXPRemoteProbe
         'marked'
       when 'stats' then stats
       when 'fail' then 'failing'
+      when 'maps' then maps
       when 'memory' then memory
       when 'profile' then args[0] == 'stop' ? profile : PortalXPRemote.profile_start
       when 'internals'
@@ -217,8 +220,11 @@ module PortalXPRemoteProbe
       method, owner = owner, nil unless method
       target = owner ? Object.const_get(owner) : Object
       target = target.singleton_class if name.include?('.')
+      return name if (@timed ||= []).include?(name) # a second timer would only take time
+
       return "#{name}:unknown" unless target.method_defined?(method) || target.private_method_defined?(method)
 
+      @timed << name
       target.prepend(Module.new do
         define_method(method) do |*args, **keys, &block|
           a = CLOCK.call
@@ -235,13 +241,22 @@ module PortalXPRemoteProbe
 
     def times = @times ||= {}
 
-    def warp(map, x, y)
+    # After the step that is being made: Essentials would finish it from the old place, for many seconds and with
+    # the view outside the map, all black.
+    def warp(*place)
+      @way = nil
+      @warp = place
+      'warping'
+    end
+
+    def warp_now
+      map, x, y = @warp
+      @warp = nil
       $game_temp.player_new_map_id = map
       $game_temp.player_new_x = x
       $game_temp.player_new_y = y
       $game_temp.player_new_direction = 2
       $game_temp.player_transferring = true
-      'warping'
     end
 
     def stats
@@ -281,6 +296,26 @@ module PortalXPRemoteProbe
       top = ->(hash, count) { hash.sort_by { |_, n| -n }.first(count).map { |k, n| "#{share[n]} #{k}" } }
       "#{samples} samples\nmethods, themselves:\n#{top[own, 40].join("\n")}\n" \
         "methods with what they call:\n#{top[with, 50].join("\n")}\nlines:\n#{top[lines, 40].join("\n")}"
+    end
+
+    def maps
+      pl = $game_player
+      out = ["current #{$game_map.map_id} (#{$game_map.object_id}), player #{pl.x},#{pl.y} real #{pl.real_x},#{pl.real_y} " \
+             "moving #{pl.moving?} forced #{pl.move_route_forcing} transfer #{$game_temp.player_transferring} fade #{$game_temp.transition_processing}"]
+      $map_factory.maps.each do |m|
+        d = m.data
+        filled = (0...d.ysize).sum { |y| (0...d.xsize).count { |x| d[x, y, 0] > 0 } }
+        out << "map #{m.map_id} (#{m.object_id}) display #{m.display_x},#{m.display_y} #{d.xsize}x#{d.ysize} filled #{filled} #{m.tileset_name}"
+      end
+      tiles = ObjectSpace.each_object(PortalXP::EssentialsTilemap).to_a
+      tiles.each do |t|
+        native = t.instance_variable_get(:@native)
+        sources = t.instance_variable_get(:@sources).map { |k, v| "#{k[1]}:#{v[0]}x#{v[1]}#{'!' if v[2]&.disposed?}" }
+        out << "renderer disposed #{t.disposed?}/#{native.disposed?} tone #{t.tone unless native.disposed?} #{sources.join(' ')}"
+      end
+      sets = $scene.instance_variable_get(:@spritesets)
+      out << "spritesets #{sets&.map { |id, set| "#{id}:#{set.map.object_id}" }&.join(' ')}"
+      out.join("\n")
     end
 
     def memory
