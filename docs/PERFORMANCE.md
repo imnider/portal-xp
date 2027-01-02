@@ -262,5 +262,17 @@ A name of a font that is not there cost 10 ms each time, for its line in the log
 is open): party 517 to 227 ms, of them images 260 to 47; bag 316 to 202, images 122 to 36. Opened again they took 162 and
 143 ms before this change.
 
+**After entering a map** (2027-01-02, same console, standing still, two starts of each version, three maps each, 8 s per map):
+one frame in ten was late, and sometimes one took 57 ms. Two causes:
+
+| | Before | After |
+|---|---|---|
+| The sign with the name of the place: 7 ms per frame for two seconds, because every window was built again when told its position, even the same one. Now its sprites move (`window_refresh.rb`) | about 50 of 480 frames over 20 ms | 1 of 367 |
+| Ruby's collector: a minor collection went through all that the map had just loaded. Now what survives a full collection counts as old at once, and the steps of a full one are smaller (Ruby patch 0009) | longest 39.4, 39.3 ms | longest 6.0 ms |
+
+Walking, the collector takes steps of about 2 ms and one of 6 to 7 every few seconds. `GC.stat(:time)` cannot tell this per frame:
+it adds the time of a whole collection when it ends. Use the command `gc` of the remote probe, which logs each run.
+What did not help: giving the collector the time left over in each frame.
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.
