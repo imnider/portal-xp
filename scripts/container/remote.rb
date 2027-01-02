@@ -141,7 +141,10 @@ class Remote
 
   # Sends our scripts and the settings of the converted games (/px-build/sd), not their files
   def sync(from = '/px-build/sd/portal-xp')
+    there = Hash.new { |h, game| h[game] = (get("games/#{game}/mkxp.json") rescue nil) }
     Dir.glob('games/*/{mkxp.json,portal-xp/{patches,preload}/*.rb}', base: from).each do |path|
+      next unless there[path.split('/')[1]] # not on the console
+
       data = File.binread(File.join(from, path))
       next if (get(path) rescue nil) == data
 

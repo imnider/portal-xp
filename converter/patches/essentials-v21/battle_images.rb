@@ -18,13 +18,16 @@ module PortalXP
 
     def self.names
       back = $player && GameData::TrainerType.player_back_sprite_filename($player.trainer_type)
-      [back, *ALWAYS, *backdrop, MessageConfig.pbGetSystemFrame, own_pokemon, *wild_pokemon].compact.reject(&:empty?)
+      [back, *ALWAYS, *backdrop, MessageConfig.pbGetSystemFrame, *own_pokemon, *wild_pokemon].compact.reject(&:empty?)
     end
 
-    # The first to fight
+    # The first to fight, and its ball
     def self.own_pokemon
       pokemon = $player&.first_able_pokemon
-      pokemon && GameData::Species.back_sprite_filename(pokemon.species, pokemon.form, pokemon.gender, pokemon.shiny?)
+      return [] unless pokemon
+
+      [GameData::Species.back_sprite_filename(pokemon.species, pokemon.form, pokemon.gender, pokemon.shiny?),
+       *['', '_open'].map { |state| "Graphics/Battle animations/ball_#{pokemon.poke_ball}#{state}" }]
     end
 
     # Those of this map, the most frequent first
