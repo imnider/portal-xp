@@ -29,6 +29,14 @@ build_engine() {
   cp "$OUT/engine/mkxp-z.3dsx" dist/portal-xp.3dsx
 }
 
+# The engine with remote control for tests (engine/3ds/platform/remote3ds.cpp). Never for a release.
+build_remote() {
+  cmake -S engine/3ds -B "$OUT/engine-remote" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+    -DRUBY3DS_DIR="$OUT/ruby" -DDEPS3DS_DIR="$OUT/deps/prefix" -DPORTALXP_REMOTE=ON
+  cmake --build "$OUT/engine-remote" -j "$((JOBS * 2))"
+  cp "$OUT/engine-remote/mkxp-z.3dsx" dist/portal-xp-remote.3dsx
+}
+
 # run TARGET: builds it with its output in a log file; prints the end of the log on failure.
 run() {
   local start=$SECONDS log="$OUT/logs/build-$1.log"
@@ -46,7 +54,7 @@ if [ "${1:-}" = --one ]; then "build_$2"; exit; fi
 WANT=" $* "
 [ "$WANT" != " all " ] || WANT=" hello sdbench ruby deps engine "
 for t in $WANT; do
-  case "$t" in hello|sdbench|ruby|deps|engine) ;; *) echo "build: unknown target: $t" >&2; exit 2 ;; esac
+  case "$t" in hello|sdbench|ruby|deps|engine|remote) ;; *) echo "build: unknown target: $t" >&2; exit 2 ;; esac
 done
 
 pids=()
@@ -57,3 +65,4 @@ status=0
 for p in "${pids[@]}"; do wait "$p" || status=1; done
 [ "$status" -eq 0 ] || exit 1
 case "$WANT" in *" engine "*) run engine ;; esac
+case "$WANT" in *" remote "*) run remote ;; esac # not in "all"

@@ -10,7 +10,8 @@
 #
 # COMMANDS
 #   image               build the development image
-#   build [TARGET...]   hello, sdbench, ruby, deps, engine or all (default: all); apps land in dist/
+#   build [TARGET...]   hello, sdbench, ruby, deps, engine or all (default: all); apps land in dist/.
+#                       remote: the engine with remote control for tests, not in all
 #   check [NAME...]     hello, engine, render, title, tile, converter or all (default: all), in
 #                       Azahar; map, visible, session, doors, battle, leak, grass and attack (not in all) need Essentials v21.1 in games/essentials-v21.1
 #   convert DIR [ARG..] convert a game for push; --export also writes dist/sd, to copy by hand
@@ -20,6 +21,8 @@
 #                       only what changed, deletes nothing. --full compares with the card itself
 #                       instead of the list kept there (slow; use it after changing the card by hand)
 #   logs [IP]           download test results from ftpd (port 5000) into console-results/
+#   remote CMD [ARG..]  control the console for tests: install, state, shot, keys, say, get, restart, route
+#                       (docs/REMOTE.md)
 #   shell               interactive shell in the container
 #   run CMD...          run a command in the container
 #
@@ -102,6 +105,10 @@ case "$cmd" in
       echo "px: the engine lost images or textures (above)" >&2
     fi
     echo "saved to $dest" ;;
+  remote)
+    touch "$ROOT/.px.local"
+    PX_CONSOLE="$(console_ip)"
+    in_container -e PX_CONSOLE="$PX_CONSOLE" -- ruby scripts/container/remote.rb "$@" ;;
   shell) in_container -it -- bash ;;
   run) in_container -- "$@" ;;
   ''|-h|--help) usage ;;
