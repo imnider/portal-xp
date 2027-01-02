@@ -149,6 +149,14 @@ begin
   end
   check.call('find_files', [first.width, second.width, exact.width] == [8, 16, 16] && missing != 'found',
              "#{first.width} #{second.width} #{exact.width} #{missing}")
+  # questions for graphics and audio are answered from memory, also with folders to take out
+  ['Graphics', 'Graphics/Up'].each { |dir| Dir.mkdir(dir) unless Dir.exist?(dir) }
+  Bitmap.new(8, 4).to_file('Graphics/Up/one.png')
+  asked = ['Graphics/Up/one.png', 'Graphics/Up/../../Graphics/Up/one.png', 'Graphics/Up/./one.png', 'Graphics/Up/../one.png',
+           'Graphics/Up/../Up/two.png'].map { |name| FileTest.exist?(name) }
+  check.call('exist_with_folders', asked == [true, true, true, false, false], asked.inspect)
+  raw = Array.new(2) { load_data('Graphics/Up/one.png', true) } # the second from memory
+  check.call('load_data_raw', raw == [File.binread('Graphics/Up/one.png')] * 2, raw.map(&:bytesize).inspect)
   # images over 1024 px stay in main memory and bitmaps of the same file share it: a change to one
   # must not show in the others, nor in a bitmap loaded later
   tall = Bitmap.new(32, 2048)

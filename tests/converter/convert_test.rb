@@ -223,6 +223,18 @@ class ConvertTest < Minitest::Test
     %w[animation_load_time animation_references release_mode tilemap_renderer].each { |p| assert File.file?(pkg("portal-xp/patches/#{p}.rb")), p }
   end
 
+  # The patch that measures sounds, with two synthetic Ogg pages: 22050 samples at 44100 Hz
+  def test_sound_length
+    source = File.read(File.join(REPO, 'converter/patches/essentials-v21/sound_length.rb'))
+    measure = Module.new.tap { |m| m.module_eval(source.sub(/^Object\.prepend.*/, '')) }.const_get(:PortalXP)::SoundLength
+    page = ->(samples, serial, body) { ['OggS', 0, 0, samples, serial, 0, 0, 1, body.bytesize].pack('a4CCQ<VVVCC') + body }
+    head = "\x01vorbis".b + [0, 1, 44_100].pack('VCV') + ("\0" * 14)
+    assert_in_delta 0.5, measure.ogg(page.(0, 7, head) + page.(22_050, 7, 'sound' * 9))
+    assert_nil measure.ogg(page.(0, 7, head) + page.(22_050, 8, 'sound' * 9)), 'two streams'
+    assert_nil measure.ogg('RIFF' + ("\0" * 99))
+    assert_nil measure.ogg('OggS')
+  end
+
   def test_win32api_is_reported
     make_game
     text = "X = Win32API.new('user32', 'GetKeyState', 'i', 'i')\n"

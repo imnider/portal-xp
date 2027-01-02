@@ -311,5 +311,16 @@ The buffer of the last picture, 1 MB at this size, now exists only during transi
 without memory. The check now ends with 9.6 MB of linear memory free, 7.5 before this change. No model but the New 2DS XL has been tried. Games of 640x480 are still drawn at 512x384 first: buffers of their
 size would take nearly all of the 6 MB of video memory.
 
+**End of a battle** (2027-01-02, same console), longest frames before and after:
+
+| Moment | Before | After | Cause |
+|---|---|---|---|
+| The foe faints | 115 ms | 45 ms | Essentials opened the cry to measure its length, 106 ms. Now from the file in memory (`sound_length.rb`) |
+| Victory | 102 ms | not among the late frames | It asks for `Audio/BGM/../../Audio/BGM/song`, which went to the SD card four times, 59 ms. The engine now answers from memory |
+| Back on the map, dark | 95 ms | 92 ms | 39 ms are packed images copied to textures. Open |
+
+The sampling profile blamed `Font#initialize` for the last one: it charges the time of an image to what runs right after it. Time the methods
+(`time` in the remote control) before changing anything.
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.
