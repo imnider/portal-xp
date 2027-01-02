@@ -258,5 +258,9 @@ did not help: writing the texture in its own order of 8x8 blocks, alone, took 10
 for hidden pixels at the edges was the slow part (24 to 49 ns of about 65); it now looks at groups of 8 pixels.
 A name of a font that is not there cost 10 ms each time, for its line in the log: now it is written once.
 
+**Party and bag** (same day and console, opened for the first time; `menu_images.rb` reads their images while the pause menu
+is open): party 517 to 227 ms, of them images 260 to 47; bag 316 to 202, images 122 to 36. Opened again they took 162 and
+143 ms before this change.
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.

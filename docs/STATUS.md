@@ -4,7 +4,7 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `perf/battle-start`, engine `dev`
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `perf/menus`, engine `dev`
 
 ## Now
 Phase 2 is done. Goal of phase 3: no visible stutter. The owner finds walking more fluid, with a few stutters left, and
@@ -22,8 +22,9 @@ confirmed the texts on half transparent panels on the console. Done since the se
    the frames after crossing into the town are not. Also a garbage collection of 11 to 20 ms every few seconds, and 50 to 60 ms when crossing into another map.
 2. Start of a battle: 0.59 to 0.27 s, its images are read before by the free core. What is left: 125 ms of copying them to
    textures, 33 of windows drawn again, the rest spread out (`profile longest`).
-   **Next:** the same for the party screen (0.44 s the first time, 0.16 later), a building not entered before (0.46 s), battle start, level up window,
-   large attack sheets (`Fire3`: 0.44 s).
+   Party screen 0.52 to 0.23 s and bag 0.32 to 0.20, the same way, while the pause menu is open.
+   **Next:** Ruby's garbage collector: 61 ms in one frame on the map, 112 in the pause menu. Then a building not entered
+   before (0.46 s), the sign with the name of a town, level up window, large attack sheets (`Fire3`: 0.44 s).
 3. The owner asked for stress tests through the remote control: long walks, many battles and menus, little memory.
    Look at the heap: after a long session it was full once and went on in linear memory (23 MB free there).
 4. Phase 4. The patches in `converter/patches/` are for v21 only; no other game has been tried.
