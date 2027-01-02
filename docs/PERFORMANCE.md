@@ -183,5 +183,21 @@ instead of pixels, and autotiles and the grass image stay from one map to the ne
 Memory is the same after 40 changes. What is left: making the sprites and events of the map, and its first drawing.
 Calling back into Ruby for the encoding of every loaded text was measured too: 5 to 40 % of loading, not changed.
 
+**New map tiles, measured by remote control** ([REMOTE.md](REMOTE.md); 2027-01-02, same console, `remote route walk` with
+timers on; before: portal-xp ec3e0da with engine cfbdb805, after: engine 1036ac7c with Ruby patch 0008). Each time a tile
+came into view that was not in texture memory yet, the whole 4 MB page was copied, in case the GPU was still reading it.
+New tiles go to places that no frame shows, so they are now written directly.
+
+| Frames while walking on a route | Before | After |
+|---|---|---|
+| 99th percentile | 66.7 ms | 22.3 ms |
+| Longest | 144.7 ms | 36.1 ms |
+| Leaving / entering a building | 0.23 / 0.14 s | 0.10 / 0.05 s |
+
+The routes were not exactly the same: the first one began in a small fenced area. Left: a building not entered before
+0.46 s, the party screen 0.44 s the first time and 0.16 later. Frames of a route are at 13.5 ms of the game's code and
+3.8 of drawing on average. The session recorder itself stopped the game for 60 to 180 ms every 10 s; it now waits for a
+moment without steps, so the numbers of earlier sessions are a little too high.
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.

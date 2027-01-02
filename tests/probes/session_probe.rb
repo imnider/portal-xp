@@ -20,7 +20,8 @@ module PortalXPSession
   RESULT = 'sdmc:/portal-xp/test/session.txt'
   SLOW_MS = 60
   LATE_MS = 20
-  FLUSH_S = 10
+  FLUSH_S = 10 # writing takes 60 to 180 ms, so it waits for a moment without steps
+  FLUSH_AT_LAST_S = 60
   LIVE_S = 60
   ORIGIN = ObjectSpace::WeakMap.new
 
@@ -75,7 +76,8 @@ module PortalXPSession
       @count.clear
       @files.clear
       @code = @shown = 0.0
-      if now - (@flushed ||= now) >= FLUSH_S
+      waited = now - (@flushed ||= now)
+      if waited >= FLUSH_S && (waited >= FLUSH_AT_LAST_S || !$game_player&.moving?)
         flush(now)
         now = @flushed = System.uptime
       end

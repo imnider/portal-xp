@@ -26,6 +26,8 @@ Everything runs in the development image through `scripts/px` (Git Bash on Windo
 | Nothing stays in memory over many battles, menus and maps, real game (local) | `scripts/px check leak` |
 | SD card speed, on the console | `scripts/px build sdbench`, result in `sdbench.txt` |
 | PNG reader / file cache, on the PC | `scripts/px check png` / `scripts/px check filecache` |
+| Control the console for tests ([docs/REMOTE.md](docs/REMOTE.md)) | `scripts/px build remote`, `scripts/px remote state`, `... shot`, `... route walk` |
+| Remote control, in the emulator (local) | `scripts/px check remote` |
 | Lint scripts | `scripts/px lint` |
 | Send to console | `scripts/px send dist/hello.3dsx` (address in `.px.local`) |
 | Fetch console results | `scripts/px logs` |

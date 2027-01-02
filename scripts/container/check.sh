@@ -84,6 +84,7 @@ essentials() {
   mkdir -p "$OUT/$ESSENTIALS"
   flock "$OUT/games/.lock" cp -ru --preserve=timestamps "$ESSENTIALS/." "$OUT/$ESSENTIALS/"
   ruby converter/portal-xp-convert --game "$OUT/$ESSENTIALS" --out "$OUT/$name/sd" --id essentials "${args[@]}"
+  [ -z "${REMOTE:-}" ] || cp "$OUT/remote/remote.key" "$OUT/$name/sd/portal-xp/"
   smoke "$name" "$ENGINE" "$result" --sd-dir "$OUT/$name/sd/portal-xp=portal-xp" --timeout 600
 }
 check_map() { essentials map realmap map_probe; }
@@ -95,6 +96,18 @@ check_session() { essentials session session map_probe session_probe; }
 check_doors() { essentials doors doors door_probe; }
 # A wild battle and its bag: the most textures at once.
 check_battle() { essentials battle battle battle_probe; }
+# Remote control for tests: the PC's side against the app in the emulator (scripts/px build remote first).
+check_remote() {
+  local key client status=0
+  # the code must not be in the normal app
+  if grep -qa 'PORTALXP-REMOTE' "$ENGINE"; then echo "$ENGINE has remote control"; return 1; fi
+  key="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  mkdir -p "$OUT/remote" && echo "$key" > "$OUT/remote/remote.key"
+  PX_TEST_KEY="$key" timeout 400 ruby tests/remote/remote_test.rb & client=$!
+  REMOTE=1 ENGINE=dist/portal-xp-remote.3dsx essentials remote remote map_start_probe remote_probe || status=1
+  kill "$client" 2>/dev/null || true
+  return "$status"
+}
 # Many battles and maps: what stays in memory.
 check_leak() { essentials leak leak leak_probe; }
 # Overlapping grass animations: no image stays behind.
@@ -116,6 +129,6 @@ if [ "${1:-}" = --body ]; then "check_$2"; exit; fi
 [ $# -gt 0 ] || set -- all
 [ "$*" != all ] || set -- hello engine render title tile converter midi png filecache
 for c in "$@"; do
-  case "$c" in hello|engine|render|title|tile|converter|midi|png|filecache|map|visible|session|doors|battle|leak|grass|attack) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
+  case "$c" in hello|engine|render|title|tile|converter|midi|png|filecache|map|visible|session|doors|battle|leak|grass|attack|remote) ;; *) echo "check: unknown check: $c" >&2; exit 2 ;; esac
 done
 printf '%s\n' "$@" | xargs -P "${PX_CHECKS:-3}" -I{} bash "$0" --one {}

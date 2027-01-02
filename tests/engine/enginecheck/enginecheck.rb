@@ -45,6 +45,19 @@ begin
   cres = rb3ds_compile_check([0, 1, 2])
   # values 0..2 each skip the loops with k % 7 == value: 120 * 3 - 52 = 308 entries
   check.call('compile_next_loops', cres.size == 308 && cres.first(4) == [0, 0, 1, 1], "#{cres.size} values")
+  # `super` from one place for many classes, with and without keywords (fork Ruby patch 0008): each call left
+  # an object in the method tables
+  callers = Array.new(3) do |n|
+    base = Class.new { define_method(:go) { |v, k: 0| v + k + n } }
+    Class.new(base).tap { |c| [0, 1].each { |k| c.prepend(Module.new { define_method(:go) { |v, **keys| super(v + k, **keys) } }) } }.new
+  end
+  internal = -> { GC.start; ObjectSpace.count_objects[:T_IMEMO] }
+  sum = ->(times) { times.times.sum { callers.sum { |c| c.go(1) + c.go(1, k: 2) } } }
+  sum.call(50)
+  before = internal.call
+  total = sum.call(2000)
+  grown = internal.call - before
+  check.call('super_leaves_nothing', total == 2000 * 24 && grown < 500, "sum #{total}, #{grown} objects more")
   # textures of bitmaps read with get_pixel are released on dispose (fork bitmap.cpp hook):
   # 24 x 640x480 (2 MB of linear memory each on the 3DS) would exhaust the 32 MB linear heap
   red = Color.new(255, 0, 0)
