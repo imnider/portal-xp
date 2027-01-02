@@ -35,11 +35,24 @@ module PortalXPVisible
         bad << "shadow of #{source.name}" if s.opacity.positive? != s.in_range?(s.character, source, range)
       end
       $stderr.puts("visible: #{$game_map.map_id}: seen #{@seen}, away #{@away}, lights #{@lights}") if @frames % 100 == 0
+      @want ||= PBDayNight::HOURLY_TONES[19]
+      tone(scene.map_renderer, 'the map', bad)
       raise "visible_probe: #{bad.size} out of place: #{bad.first(4).join('; ')}" unless bad.empty?
     end
 
-    # Lights are only drawn in the dark
-    def night = PBDayNight.define_singleton_method(:getShade) { 0 }
+    # Lights are only drawn in the dark. It is always 19:00, when the map is tinted.
+    def night
+      PBDayNight.define_singleton_method(:getShade) { 0 }
+      Object.define_method(:pbGetTimeNow) { Time.local(2026, 6, 1, 19, 0, 0) }
+      PBDayNight.instance_variable_set(:@dayNightToneLastUpdate, nil)
+    end
+
+    def tone(object, name, bad)
+      return if @frames < 3 # drawn before the hour was set
+
+      got, want = [object.tone, @want].map { |t| [t.red, t.green, t.blue, t.gray].map(&:round) }
+      bad << "tone of #{name} #{got} not #{want}" if got != want
+    end
 
     def on_screen?(x, y, width, height)
       x + width > 0 && x - width < Graphics.width && y + height > 0 && y - height < Graphics.height
@@ -57,6 +70,7 @@ module PortalXPVisible
       got = [sprite.x, sprite.y, sprite.opacity, sprite.visible]
       want = [x, y, c.opacity, !c.transparent]
       want << [c.pattern, (c.direction - 2) / 2] && got << [sprite.src_rect.x / sprite.src_rect.width, sprite.src_rect.y / sprite.src_rect.height] if c.tile_id.zero?
+      tone(sprite, "character #{c.id}", bad) if sprite.visible && sprite.blend_type.zero? && c.is_a?(Game_Player)
       bad << "#{c.id} #{got} not #{want}" if got != want
     end
 

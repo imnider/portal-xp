@@ -4,19 +4,18 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `perf/walking`
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `fix/blend-on-panels`, engine the same
 
 ## Now
-Phase 2 is done. Goal of phase 3: no visible stutter. Sixteenth play session, no crash: saving takes 0.11 s (was 1.8),
-recolored attacks are visible and start in 0.14 s. The owner still noticed stutter while walking and on grass. Done since:
-- `off_screen` patch: no work for characters, lights, shadows and pictures that cannot be seen. In the emulator the
-  game's code per frame went from 31.6 to about 14 ms (Route 5) and from 26.2 to 5.5 (Route 3).
-- `step_images` patch: the grass and dust image is loaded while the screen is dark, and held outdoors (2 MB).
-- `check visible` proves that everything on the screen is where the game would put it.
-**None of it is measured on the console yet.**
+Phase 2 is done. Goal of phase 3: no visible stutter. Seventeenth play session, no crash. The owner finds it more fluid,
+with a few stutters left. Maps run at 50 to 59 FPS in most stretches (43 to 58 before).
+- `off_screen` and `step_images` patches: no work for what cannot be seen, grass image ready before the first step.
+- **Boxes around texts on half transparent panels** (the load screen) are fixed in the engine: the blend let empty pixels
+  change the panel. It was there since the first versions. **Not seen on the console yet.**
+- The purple tint of the map at about 19:00 is the game's own; `check visible` compares it.
 
 ## Next
-1. Play session: walk on a route and on grass, enter and leave a building, one battle.
+1. Owner: look at the texts of the load screen and the menus.
 2. The game's code in map changes (0.3 s), when a neighbouring map appears (50 to 110 ms), and in the menus.
 3. Images: keep those of the party screen in battle (31, 0.27 s each time); decode large attack sheets
    (`Fire3`: 0.44 s) on the spare core or ahead of time.
@@ -42,4 +41,4 @@ recolored attacks are visible and start in 0.14 s. The owner still noticed stutt
   a free one for the app is still to be chosen.
 
 ## Waiting for the owner
-A play session of about 3 minutes.
+A look at the texts of the load screen and the menus.

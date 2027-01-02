@@ -62,6 +62,26 @@ begin
   odst.fill_rect(odst.rect, WHITE)
   odst.blt(0, 0, src, src.rect, 128)
   check.call('blt_opaque_dst', near.call(px.call(odst.get_pixel(8, 8)), [255, 127, 127, 255]), px.call(odst.get_pixel(8, 8)).inspect)
+  # A destination that is partly transparent, as the panels of a menu: the exact result is the weighted mean of both
+  # colors. The GPU cannot divide, so some of it is approximated, but empty pixels of the source must change nothing.
+  panel_bad = []
+  [0, 64, 128, 200, 255].product([0, 64, 128, 255]).each do |da, sa|
+    panel = Bitmap.new(16, 16)
+    panel.fill_rect(0, 0, 16, 16, Color.new(40, 100, 200, da))
+    image = Bitmap.new(16, 16)
+    image.fill_rect(0, 0, 16, 16, Color.new(255, 180, 20, sa))
+    times = sa.zero? ? 8 : 1 # a text is drawn four times, and again when it changes
+    times.times { panel.blt(0, 0, image, Rect.new(0, 0, 16, 16)) }
+    alpha = sa + (da * (255 - sa) / 255.0)
+    next if alpha.zero?
+
+    want = [[255, 40], [180, 100], [20, 200]].map { |c, d| ((sa * c) + (da * (255 - sa) / 255.0 * d)) / alpha } << alpha
+    got = px.call(panel.get_pixel(8, 8))
+    allowed = sa.zero? ? 0 : sa == 255 || [0, 255].include?(da) ? 2 : da >= 128 ? 7 : 20
+    panel_bad << "#{da}+#{sa}: #{got} not #{want.map(&:round)}" if got.zip(want).any? { |g, w| (g - w.round).abs > allowed }
+    [panel, image].each(&:dispose)
+  end
+  check.call('blt_half_transparent_dst', panel_bad.empty?, panel_bad.join('; '))
 
   log_line.call('stage vram')
   # VRAM pressure: 12 window-sized bitmaps drawn into on the GPU (2 MB each padded, VRAM 6 MB);

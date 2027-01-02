@@ -154,12 +154,18 @@ portal-xp cfca119, engine 59ebfe4e). No crash, no image lost, and the attacks ca
 **Walking: no work for what cannot be seen.** The stutter while walking is not a few long stops but many frames that
 take 33 ms instead of 16.7, because the game's code places every character, light and shadow of the map again in
 each frame. The patches `off_screen` and `step_images` leave that out for distant ones, and load the image of the
-grass while the screen is dark. Emulator, `Scene_Map#update` on average; **not measured on the console yet**:
+grass while the screen is dark. Emulator, `Scene_Map#update` on average:
 
 | Map | Before | After | Objects made per frame |
 |---|---|---|---|
 | Route 5 (96 events, 48 lights) | 31.6 ms | about 14 ms | 2290 to 1400 |
 | Route 3 (30 events) | 26.2 ms | about 5.5 ms | 1665 to 510 |
+
+On the console (seventeenth session, 2027-01-01, session recorder on, 5 min; portal-xp 54d041e, engine 59ebfe4e), maps
+run at 50 to 59 FPS in most stretches (43 to 58 before), and the 95th percentile is 17 to 37 ms (20 to 39 before). Routes differ
+between sessions. The first step on grass loads no image any more; the animation starts in 6 to 7 ms. No crash. Longest
+frames left: leaving a building 0.39 to 0.41 s (the game's code 0.31 to 0.35), entering one 0.27 to 0.29 (one not loaded
+before 0.57), the party screen 0.43 to 0.46, a battle 0.29 to 0.55, the first map 1.4 + 0.5.
 
 What is left on Route 5 is mostly what is on the screen: 0.2 ms for each light, 0.1 for each shadow and character,
 and 1 ms for drawing the map.
