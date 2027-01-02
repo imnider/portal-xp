@@ -18,10 +18,11 @@ confirmed the texts on half transparent panels on the console. Done since the se
 - The shadows beside street lamps are right: Essentials draws them so.
 
 ## Next
-1. Slow frames while walking (95th percentile 18 to 22 ms even standing still): find them with `profile` and `stats`.
+1. Walking is at 60 FPS. Left: a garbage collection of 11 to 18 ms every few seconds, and 51 ms when crossing into another map.
 2. Party screen (0.44 s the first time, 0.16 later), a building not entered before (0.46 s), battle start, level up window,
    large attack sheets (`Fire3`: 0.44 s).
 3. The owner asked for stress tests through the remote control: long walks, many battles and menus, little memory.
+   Look at the heap: after a long session it was full once and went on in linear memory (23 MB free there).
 4. Phase 4. The patches in `converter/patches/` are for v21 only; no other game has been tried.
 
 ## Known facts
