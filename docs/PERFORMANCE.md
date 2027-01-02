@@ -296,5 +296,20 @@ by the free core while the player chooses, and the table of animations while the
 | Opening the list of moves: `get_pixel` copied the whole image, 384x874, to read one color. The engine now reads only that pixel the first 16 times | 94 ms | 36 ms |
 | The foe's attack | 77 ms | 40 ms |
 
+**Sharper picture** (2027-01-02, same console). Before, each sprite was shrunk to 62.5 % on its own. Now the game is drawn at its own
+512x384, enlarged once to 640x480 in the middle of 800x480, and the display hardware averages it down. The enlargement blends
+neighbours: taking the nearest pixel left straight lines with teeth, because every fifth column falls between two pixels:
+
+| Top screen | Models | Size of the game on it |
+|---|---|---|
+| 800x240 | all but the Old 2DS, XL or not (libctru, `gfxSetWide`) | 640x240: no column is lost, each row is the mean of two |
+| 400x240 | Old 2DS | 320x240, each pixel the mean of four |
+
+60.0 FPS on map 7 and map 41 and 59.5 in a battle with the blending; 60.0 on both maps with the Old 2DS mode forced on this console (before
+the blending) and, on map 7, with the former size. The start of a battle took 307 ms while pictures were taken (270 before, without).
+The buffer of the last picture, 1 MB at this size, now exists only during transitions: kept all the time, it left the check `attack`
+without memory. The check now ends with 9.6 MB of linear memory free, 7.5 before this change. No model but the New 2DS XL has been tried. Games of 640x480 are still drawn at 512x384 first: buffers of their
+size would take nearly all of the 6 MB of video memory.
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.

@@ -16,7 +16,7 @@ begin
   check.call('started_from_games_dir', Dir.pwd.end_with?('portal-xp/games/portal-xp-convert-test'), Dir.pwd)
   check.call('patch_set_preloaded', $portal_xp_convert_patch == :loaded)
   conf = File.read('mkxp.json')
-  check.call('mkxp_json_written', conf.include?('portal-xp-convert') && conf.include?('"framebufferScalingFactor": 0.500000'))
+  check.call('mkxp_json_written', conf.include?('portal-xp-convert') && conf.include?('"textureScalingFactor"'))
   check.call('pc_files_left_out', !File.exist?('Game.exe') && !File.exist?('RGSS102E.dll'))
   check.call('report_present', File.exist?('portal-xp/convert-report.txt'))
   bmp = Bitmap.new('Graphics/Pictures/portal-xp-test')
