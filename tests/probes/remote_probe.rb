@@ -4,7 +4,13 @@
 #   state              where the player is and what goes on, as KEY=VALUE pairs
 #   mark               starts to measure
 #   stats              frames since "mark": FPS, percentiles, how many came late, the longest ones
-#   warp MAP X Y       takes the player to a place, as a door does
+#   time NAME...       measures methods for the list of late frames: Class#method, Module.method or function
+#   go X Y | far       walks there by the shortest way, running; "far" is the place farthest away
+#   roam               puts the player in the largest open area of the map, if it stands in a small one
+#   doors              events that lead to another map: ID:X,Y>MAP
+#   enter ID           walks to such an event and into it
+#   memory             heap, Ruby objects by type
+#   warp MAP X Y       puts the player somewhere, without door or walk
 #   free               ends a cutscene that waits
 #   calm [off]         no wild Pokémon
 #   party SPECIES LEVEL [MOVE...]   adds a Pokémon
@@ -21,8 +27,14 @@ module PortalXPRemoteProbe
 
     def frame(shown)
       now = System.uptime
-      @frames << [(now - @last) * 1000, @code * 1000, @images * 1000, shown * 1000, state_name, now] if @last && @marked
+      gc = GC.stat(:time)
+      if @last && @marked
+        @frames << [(now - @last) * 1000, @code * 1000, @images * 1000, shown * 1000, state_name, now, gc - (@gc || gc), @times]
+      end
+      @times = {}
+      @gc = gc
       @last = now
+      watch_walk if @way
       @code = @images = 0.0
       line = PortalXPRemote.message
       return unless line
@@ -49,6 +61,14 @@ module PortalXPRemoteProbe
         @marked = true
         'marked'
       when 'stats' then stats
+      when 'memory' then memory
+      when 'time' then args.map { |name| time(name) }.join(' ')
+      when 'go' then args[0] == 'far' ? go(nil) : go(args.map(&:to_i))
+      when 'roam' then roam
+      when 'doors' then doors.map { |e, map| "#{e.id}:#{e.x},#{e.y}>#{map}" }.join(' ')
+      when 'enter'
+        event = $game_map.events[args[0].to_i]
+        go([event.x, event.y], into: true)
       when 'warp' then warp(*args.map(&:to_i))
       when 'free'
         pbMapInterpreter.clear
@@ -74,11 +94,125 @@ module PortalXPRemoteProbe
       pairs = { state: state_name, scene: $scene.class, frame: Graphics.frame_count }
       if $game_map && $game_player
         busy = $game_player.moving? || $game_player.jumping?
-        pairs.update(map: $game_map.map_id, x: $game_player.x, y: $game_player.y, dir: $game_player.direction, moving: busy,
+        pairs.update(map: $game_map.map_id, x: $game_player.x, y: $game_player.y, dir: $game_player.direction, moving: busy, walking: !@way.nil?,
                      running: pbMapInterpreterRunning?, party: $player ? $player.party.size : 0)
       end
       pairs.map { |k, v| "#{k}=#{v}" }.join(' ')
     end
+
+    # Direction for each tile on the way, which Input.dir4 then gives: real steps, with everything they cause.
+    attr_reader :way
+
+    STEPS = { 2 => [0, 1], 4 => [-1, 0], 6 => [1, 0], 8 => [0, -1] }.freeze
+
+    # Tiles that start a cutscene, a fight or a door
+    def closed_tiles
+      $game_map.events.values.select { |e| e.list && e.trigger.between?(1, 2) }.to_h { |e| [[e.x, e.y], true] }
+    end
+
+    def roam
+      closed = closed_tiles
+      seen = {}
+      areas = (2...$game_map.height).step(4).flat_map { |y| (2...$game_map.width).step(4).map { |x| [x, y] } }.filter_map do |start|
+        next if seen[start] || closed[start] || STEPS.keys.none? { |d| $game_player.passable?(*start, d) }
+
+        seen[start] = true
+        queue = [start]
+        queue.each do |tile|
+          STEPS.each do |dir, (dx, dy)|
+            to = [tile[0] + dx, tile[1] + dy]
+            next if seen[to] || closed[to] || !$game_player.passable?(*tile, dir)
+
+            seen[to] = true
+            queue << to
+          end
+        end
+        queue
+      end
+      area = areas.max_by(&:size)
+      return 'here' if area.include?([$game_player.x, $game_player.y])
+
+      $game_player.moveto(*area[0])
+      "#{area[0].join(',')}, #{area.size} tiles"
+    end
+
+    def go(goal, into: false)
+      start = [$game_player.x, $game_player.y]
+      closed = closed_tiles
+      came = { start => nil }
+      queue = [start]
+      last = start
+      until queue.empty?
+        last = tile = queue.shift
+        break if tile == goal
+
+        STEPS.each do |dir, (dx, dy)|
+          to = [tile[0] + dx, tile[1] + dy]
+          next if came.key?(to)
+          next unless (into && to == goal) || (!closed[to] && $game_player.passable?(*tile, dir))
+
+          came[to] = [tile, dir]
+          queue << to
+        end
+      end
+      return 'no way' if goal && last != goal
+
+      way = {}
+      way[last] = came[last][1] if into && came[last] # goes on pushing until the door opens
+      tile = last
+      while came[tile]
+        from, dir = came[tile]
+        way[from] = dir
+        tile = from
+      end
+      @way_map = $game_map.map_id
+      @way_at = nil
+      @way = way
+      "#{way.size} steps to #{last.join(',')}"
+    end
+
+    def way_dir = @way && @way[[$game_player.x, $game_player.y]]
+
+    # The walk ends at its goal, on another map, or when nothing moves for a while.
+    def watch_walk
+      at = [$game_player.x, $game_player.y]
+      if at != @way_at || pbMapInterpreterRunning?
+        @way_at = at
+        @way_since = @last
+      end
+      @way = nil if $game_map.map_id != @way_map || !@way[at] || @last - @way_since > 3
+    end
+
+    def doors
+      $game_map.events.values.filter_map do |e|
+        jump = e.list&.find { |c| c.code == 201 }
+        [e, jump.parameters[1]] if jump && e.trigger == 1 && jump.parameters[0] == 0
+      end
+    end
+
+    # Time of a method in each frame, with what it calls
+    def time(name)
+      owner, method = name.split(/[#.]/)
+      method, owner = owner, nil unless method
+      target = owner ? Object.const_get(owner) : Object
+      target = target.singleton_class if name.include?('.')
+      return "#{name}:unknown" unless target.method_defined?(method) || target.private_method_defined?(method)
+
+      target.prepend(Module.new do
+        define_method(method) do |*args, **keys, &block|
+          a = System.uptime
+          begin
+            super(*args, **keys, &block)
+          ensure
+            key = args[0].is_a?(Symbol) ? "#{name}:#{args[0]}" : name
+            PortalXPRemoteProbe.times[key] = (PortalXPRemoteProbe.times[key] || 0) + System.uptime - a
+          end
+        end
+      end)
+      name
+    end
+
+    def times = @times ||= {}
 
     def warp(map, x, y)
       $game_temp.player_new_map_id = map
@@ -105,10 +239,23 @@ module PortalXPRemoteProbe
       lines << format('memory: heap used %d KiB, free %d, linear free %d', prof['heap_used_kb'], prof['heap_free_kb'], prof['linear_free_kb'])
       start = @frames[0][5]
       late.max_by(12) { |f| f[0] }.sort_by { |f| f[5] }.each do |f|
-        lines << format('  %6.2f s %-7s %6.1f ms: code %.1f, images %.1f, drawing %.1f', f[5] - start, f[4], *f.first(4))
+        top = f[7].select { |_, t| t > 0.002 }.sort_by { |_, t| -t }.first(8)
+        lines << format('  %6.2f s %-7s %6.1f ms: code %.1f, images %.1f, drawing %.1f, gc %d %s', f[5] - start, f[4], *f.first(4), f[6],
+                        top.map { |k, t| format('| %s %.1f', k, t * 1000) }.join(' '))
       end
       @frames.clear
       lines.join("\n")
+    end
+
+    def memory
+      prof = PortalXPProfile.read
+      GC.start
+      after = PortalXPProfile.read
+      objects = ObjectSpace.count_objects
+      format('heap used %d KiB (after GC %d), free %d, linear free %d, textures %d + %d | pages %d, live %d | ',
+             prof['heap_used_kb'], after['heap_used_kb'], after['heap_free_kb'], after['linear_free_kb'], after['tex_linear_kb'],
+             after['tex_vram_kb'], GC.stat(:heap_allocated_pages), GC.stat(:heap_live_slots)) +
+        objects.reject { |k, _| k == :TOTAL }.sort_by { |_, n| -n }.first(9).map { |k, n| "#{k} #{n}" }.join(', ')
     end
 
     def battle
@@ -125,6 +272,12 @@ module PortalXPRemoteProbe
       PortalXPRemoteProbe.frame(System.uptime - a)
       result
     end
+  end
+
+  module InputHook
+    def dir4 = PortalXPRemoteProbe.way_dir || super
+    # Running is the button or its absence, by the option of the game
+    def press?(button) = button == Input::BACK && PortalXPRemoteProbe.way ? $PokemonSystem.runstyle != 1 : super
   end
 
   module BitmapHook
@@ -152,6 +305,7 @@ module PortalXPRemoteProbe
     next unless tp.self.is_a?(Class) && tp.self.name == 'Scene_Intro'
 
     TRACE.disable
+    Input.singleton_class.prepend(InputHook)
     Graphics.singleton_class.prepend(GraphicsHook)
     Bitmap.singleton_class.prepend(BitmapHook)
     Scene_Map.prepend(SceneHook)

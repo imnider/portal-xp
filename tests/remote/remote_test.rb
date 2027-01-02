@@ -63,6 +63,10 @@ data = Random.new(1).bytes(100_000)
 remote.put('test/remote.bin', data)
 check.call('file_both_ways', remote.get('test/remote.bin') == data)
 outside = ['remote.key', 'REMOTE.KEY', './remote.key', 'remote.key.', '../boot.3dsx', 'sdmc:/Nintendo 3DS/x']
+text = (data + 'x' * 500_000) * 2
+remote.send_file('test/remote.bin', text)
+check.call('file_compressed', remote.get('test/remote.bin') == text)
+check.call('file_damaged', refused.call { remote.ask("PUTZ #{remote.card('test/bad.bin')} 2000", data[0, 2000]) } && refused.call { remote.get('test/bad.bin') })
 check.call('forbidden_reads', outside.all? { |path| refused.call { remote.get(path) } })
 remote.close
 saves = ['saves/essentials/x', 'SAVES/essentials/x', './saves/essentials/x', '/saves/essentials/x']

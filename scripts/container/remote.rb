@@ -27,6 +27,7 @@ class Remote
     raise 'no key: run "scripts/px remote install" first' unless key
 
     @socket = Socket.tcp(host, PORT, connect_timeout: timeout)
+    @socket.setsockopt(:SOCKET, :SNDBUF, 65_536) # writing waits for the console, so the answer comes soon after
     hello = @socket.gets.to_s[/\APORTALXP-REMOTE 1 (\h+)/, 1] or raise Refused, 'not a console with remote control'
     @socket.write("AUTH #{OpenSSL::HMAC.hexdigest('SHA256', key, hello)}\n")
     answer
@@ -64,6 +65,12 @@ class Remote
   def say(text) = ask("SAY #{text}").force_encoding('UTF-8')
   def get(path) = ask("GET #{card(path)}")
   def put(path, data) = ask("PUT #{card(path)} #{data.bytesize}", data)
+
+  def send_file(path, data)
+    packed = Zlib.deflate(data, 9)
+    ask("PUTZ #{card(path)} #{packed.bytesize}", packed)
+  end
+
   def close = @socket.close
   def card(path) = path.start_with?('sdmc:') ? path : CARD + path
 
@@ -107,13 +114,13 @@ class Remote
   def rgb565(v) = [(v >> 11) * 255 / 31, ((v >> 5) & 63) * 255 / 63, (v & 31) * 255 / 31].pack('CCC')
 
   # Sends the app beside the one that runs, and starts it. Returns the connection to the new one.
-  def restart(app = nil)
+  def restart(app = nil, plain: false)
     target = nil
     if app
       last = (get('remote/last.txt') rescue 'b')
       name = last.strip == 'a' ? 'b' : 'a'
       target = "remote/#{name}.3dsx"
-      put(target, File.binread(app))
+      plain ? put(target, File.binread(app)) : send_file(target, File.binread(app))
       put('remote/last.txt', name)
     else
       target = "remote/#{get('remote/last.txt').strip}.3dsx"
@@ -122,6 +129,17 @@ class Remote
     close
     sleep 2
     Remote.wait(90)
+  end
+
+  # Sends our scripts and the settings of the converted games (/px-build/sd), not their files
+  def sync(from = '/px-build/sd/portal-xp')
+    Dir.glob('games/*/{mkxp.json,portal-xp/{patches,preload}/*.rb}', base: from).each do |path|
+      data = File.binread(File.join(from, path))
+      next if (get(path) rescue nil) == data
+
+      put(path, data)
+      puts path
+    end
   end
 
   # First time, through ftpd: the app for the Homebrew Launcher and the key.
@@ -176,8 +194,9 @@ if $PROGRAM_NAME == __FILE__
   when 'say' then puts Remote.new.say(args.join(' '))
   when 'get' then File.binwrite(args[1] || File.basename(args[0]), Remote.new.get(args[0]))
   when 'put' then Remote.new.put(args[1], File.binread(args[0]))
-  when 'restart' then puts Remote.new.restart(args[0]).ping
+  when 'restart' then puts Remote.new.restart(args[0], plain: args[1] == 'plain').ping
+  when 'sync' then Remote.new.sync
   when 'route' then load File.join('tests/routes', "#{args.shift}.rb")
-  else abort 'remote: install, ping, state, shot [FILE] [bottom], keys NAMES MS.., say TEXT, get PATH [FILE], put FILE PATH, restart [APP], route NAME'
+  else abort 'remote: install, ping, state, shot [FILE] [bottom], keys NAMES MS.., say TEXT, get PATH [FILE], put FILE PATH, sync, restart [APP], route NAME'
   end
 end

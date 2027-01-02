@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# scripts/px remote route walk [SECONDS]: continues the saved game of Essentials v21.1, then measures maps, a
-# door and the party screen. Positions are of its sample maps. Pictures and numbers go to console-results/.
+# scripts/px remote route walk [SECONDS]: continues the saved game of Essentials v21.1, then walks on three
+# maps, through a door and opens the party screen. Positions are of its sample maps. Pictures and numbers go to console-results/.
 seconds = (ARGV[2] || 15).to_i
 dir = Time.now.strftime('console-results/%Y%m%d-%H%M%S-walk')
 FileUtils.mkdir_p(dir)
@@ -17,17 +17,18 @@ measure = lambda do |name, &block|
   note.call("== #{name} (#{at.call.join(' ')})\n#{remote.say('stats')}")
   File.binwrite("#{dir}/#{name}.png", remote.shot)
 end
-# Walks for a time, turning where the way is blocked
-walk = lambda do |time, random|
-  last = Time.now + time
-  way = 'UP'
-  while Time.now < last
-    before = at.call
-    remote.hold("B+#{way}", 1500)
-    sleep 1.2
-    way = (%w[UP DOWN LEFT RIGHT] - [way]).sample(random: random) if at.call == before || random.rand < 0.15
-  end
-  remote.hold('NONE', 0)
+# Waits for the end of a walk
+walk = lambda do |request, limit = seconds|
+  answer = remote.say(request)
+  raise "#{request}: #{answer}" if answer.start_with?('no way', 'error', 'unknown')
+
+  last = Time.now + limit
+  sleep 0.3 while remote.state['walking'] == 'true' && Time.now < last
+end
+settle = lambda do
+  last = Time.now + 10
+  sleep 0.3
+  sleep 0.2 while remote.state.values_at('state', 'running') != %w[map false] && Time.now < last
 end
 
 note.call(remote.ping)
@@ -41,24 +42,40 @@ sleep 2
 remote.say('free')
 remote.say('calm')
 note.call("on the map after #{(Time.now - start).round} s: #{remote.state}")
+names = %w[Scene_Map#updateMaps Scene_Map#updateSpritesets Game_Player#update Game_Map#update Interpreter#update
+           EventHandlers.trigger pbBattleOnStepTaken pbSEPlay pbBGMPlay Spriteset_Map#update TilemapRenderer#update
+           PokemonMapFactory#setCurrentMap PokemonMapFactory#getMap]
+note.call(remote.say("time #{names.join(' ')}"))
 { 'route' => [41, 18, 69], 'town' => [5, 20, 20], 'city' => [7, 20, 20] }.each do |name, place|
   remote.say("warp #{place.join(' ')}")
-  sleep 3
+  sleep 2
+  settle.call
   remote.say('free')
-  measure.call(name) { walk.call(seconds, Random.new(7)) }
+  note.call("#{name}: #{remote.say('roam')}")
+  sleep 1
+  measure.call(name) { walk.call('go far') }
 end
-measure.call('maps') do
+# In and out through a door of the city, on foot
+remote.say('warp 7 20 20')
+sleep 2
+settle.call
+door = remote.say('doors').split.map { |d| d.match(/(\d+):(\d+),(\d+)>(\d+)/).captures.map(&:to_i) }
+             .reject { |d| d[3] == 7 }.min_by { |_, x, y,| (x - 20).abs + (y - 20).abs }
+note.call("door #{door}")
+measure.call('door') do
   2.times do
-    remote.say('warp 3 5 5')
-    sleep 2
-    remote.say('warp 7 20 20')
-    sleep 2
+    walk.call("enter #{door[0]}")
+    settle.call
+    back = remote.say('doors')[/(\d+):\d+,\d+>7/, 1] or raise "no way out of map #{at.call}"
+    walk.call("enter #{back}")
+    settle.call
   end
 end
 measure.call('party') do
   2.times do
-    remote.press('B', 80, pause: 1)
+    remote.press('X', 80, pause: 1)
     remote.press('A', 80, pause: 1.5)
+    File.binwrite("#{dir}/party-open.png", remote.shot)
     4.times { remote.press('B', 80, pause: 0.6) if remote.state['state'] == 'menu' }
   end
 end
