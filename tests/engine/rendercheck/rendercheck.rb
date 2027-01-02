@@ -206,6 +206,28 @@ begin
     Graphics.update
   end
 
+  log_line.call('stage hidden colour')
+  # A black disc whose transparent pixels are white, as in many images, drawn smoothed on black: no light edge.
+  # Then a white one on white, with black hidden: no dark edge.
+  edges = [[0, 255], [255, 0]].map do |visible, hidden|
+    back = Sprite.new
+    back.bitmap = Bitmap.new(640, 480)
+    back.bitmap.fill_rect(back.bitmap.rect, Color.new(visible, visible, visible))
+    disc = Sprite.new
+    disc.bitmap = Bitmap.new(64, 64)
+    disc.bitmap.raw_data = Array.new(64 * 64) do |i|
+      seen = ((i % 64) - 32)**2 + ((i / 64) - 32)**2 < 600
+      [*[seen ? visible : hidden] * 3, seen ? 255 : 0].pack('C4')
+    end.join
+    disc.x = 101; disc.y = 101; disc.z = 5; disc.zoom_x = disc.zoom_y = 1.3
+    Graphics.update
+    picture = Graphics.snap_to_bitmap
+    worst = (100..190).step(2).flat_map { |y| (100..190).step(2).map { |x| (picture.get_pixel(x, y).red - visible).abs } }.max
+    [picture, disc.bitmap, disc, back.bitmap, back].each(&:dispose)
+    worst.round
+  end
+  check.call('hidden_colour_stays_hidden', edges.max <= 8, "off by #{edges.inspect}")
+
   log_line.call('stage screen scene')
   # Screen scene: 640x480 game screen, quadrants as one 64x64 bitmap scaled 5x
   bg = Sprite.new

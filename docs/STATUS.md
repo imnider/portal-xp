@@ -4,7 +4,7 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `perf/stutters`, engine `dev`
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `perf/map-border`, engine `dev`
 
 ## Now
 Phase 2 is done. Goal of phase 3: no visible stutter. The owner finds walking more fluid, with a few stutters left, and
@@ -20,7 +20,9 @@ confirmed the texts on half transparent panels on the console. Done since the se
 ## Next
 1. Walking is at 60 FPS on the heaviest route and in the city, 57.5 on Route 1 (map 5) into the next town: grass is done,
    the frames after crossing into the town are not. Also a garbage collection of 11 to 20 ms every few seconds, and 50 to 60 ms when crossing into another map.
-2. Party screen (0.44 s the first time, 0.16 later), a building not entered before (0.46 s), battle start, level up window,
+2. **Next:** start of a battle, 0.5 s. Read the images of its interface before, one in a frame while walking, as far as memory
+   allows (`images` of the remote control lists them).
+   Then: party screen (0.44 s the first time, 0.16 later), a building not entered before (0.46 s), battle start, level up window,
    large attack sheets (`Fire3`: 0.44 s).
 3. The owner asked for stress tests through the remote control: long walks, many battles and menus, little memory.
    Look at the heap: after a long session it was full once and went on in linear memory (23 MB free there).

@@ -6,5 +6,7 @@
   "enableHires": true,
   "framebufferScalingFactor": 0.5,
   "textureScalingFactor": 1.0,
+  // as the converter sets it for games: where the screen shrinks a sprite, its pixels are blended
+  "bitmapSmoothScalingDown": 1,
   "customScript": "rendercheck.rb"
 }
