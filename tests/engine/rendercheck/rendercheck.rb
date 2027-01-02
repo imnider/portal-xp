@@ -208,8 +208,9 @@ begin
 
   log_line.call('stage hidden colour')
   # A black disc whose transparent pixels are white, as in many images, drawn smoothed on black: no light edge.
-  # Then a white one on white, with black hidden: no dark edge.
-  edges = [[0, 255], [255, 0]].map do |visible, hidden|
+  # Then a white one on white, with black hidden: no dark edge. Then from a file, which comes in parts of 32 rows:
+  # a box that starts and ends where a part does.
+  edges = [[0, 255, false], [255, 0, false], [255, 0, true]].map do |visible, hidden, from_file|
     back = Sprite.new
     back.bitmap = Bitmap.new(640, 480)
     back.bitmap.fill_rect(back.bitmap.rect, Color.new(visible, visible, visible))
@@ -219,6 +220,17 @@ begin
       seen = ((i % 64) - 32)**2 + ((i / 64) - 32)**2 < 600
       [*[seen ? visible : hidden] * 3, seen ? 255 : 0].pack('C4')
     end.join
+    if from_file
+      box = Bitmap.new(64, 96)
+      box.raw_data = Array.new(64 * 96) do |i|
+        seen = (16...48).cover?(i % 64) && (32...64).cover?(i / 64)
+        [*[seen ? visible : hidden] * 3, seen ? 255 : 0].pack('C4')
+      end.join
+      Dir.mkdir('Pics') unless Dir.exist?('Pics')
+      box.to_file('Pics/box.png')
+      [box, disc.bitmap].each(&:dispose)
+      disc.bitmap = Bitmap.new('Pics/box')
+    end
     disc.x = 101; disc.y = 101; disc.z = 5; disc.zoom_x = disc.zoom_y = 1.3
     Graphics.update
     picture = Graphics.snap_to_bitmap

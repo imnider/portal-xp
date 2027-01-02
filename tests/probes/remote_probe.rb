@@ -10,11 +10,13 @@
 #   doors              events that lead to another map: ID:X,Y>MAP
 #   events TEXT        events of the map with this in their name: ID:X,Y NAME
 #   enter ID           walks to such an event and into it
-#   profile [stop]     samples the Ruby code that runs; "stop" tells where the time went
+#   profile [longest]  samples the Ruby code that runs, or keeps only the longest frame;
+#   profile stop       tells where the time went
 #   fail               an error that nothing handles and that has no backtrace: the app must show it, not crash
 #   maps               what the game and the map renderer know of the open maps, to find why one is not drawn
 #   still ID N         holds an animation of the map on its frame N, at the player; "still" alone ends it
 #   images             the images read since "mark", slowest first
+#   preparing          how many images are still to be read on the other core
 #   memory             heap, Ruby objects by type
 #   internals          Ruby's internal objects that became more since the last time
 #   warp MAP X Y       puts the player somewhere, without door or walk
@@ -81,8 +83,9 @@ module PortalXPRemoteProbe
       when 'maps' then maps
       when 'still' then still(*args.map(&:to_i))
       when 'images' then @read.sort_by { |_, ms, _| -ms }.first(25).map { |n, ms, size| format('%7.1f ms %s %s', ms, size, n) }.join("\n")
+      when 'preparing' then PortalXPImages.left.to_s
       when 'memory' then memory
-      when 'profile' then args[0] == 'stop' ? profile : PortalXPRemote.profile_start
+      when 'profile' then args[0] == 'stop' ? profile : PortalXPRemote.profile_start(args[0] == 'longest')
       when 'internals'
         now = PortalXPRemote.internals
         more = now.map { |k, n| [k, n - (@internals || now)[k].to_i] }.select { |_, n| n > 5 }.sort_by { |_, n| -n }
@@ -297,12 +300,12 @@ module PortalXPRemoteProbe
     end
 
     def profile
-      samples, lines, with = PortalXPRemote.profile_stop
-      share = ->(n) { format('%5.1f %%', n * 100.0 / samples) }
+      total, lines, with = PortalXPRemote.profile_stop
+      share = ->(n) { format('%7.1f ms %5.1f %%', n / 1000.0, n * 100.0 / total) }
       own = Hash.new(0)
       lines.each { |k, n| own[k[/\A(.*) \(/, 1]] += n }
       top = ->(hash, count) { hash.sort_by { |_, n| -n }.first(count).map { |k, n| "#{share[n]} #{k}" } }
-      "#{samples} samples\nmethods, themselves:\n#{top[own, 40].join("\n")}\n" \
+      "#{total / 1000} ms\nmethods, themselves:\n#{top[own, 40].join("\n")}\n" \
         "methods with what they call:\n#{top[with, 50].join("\n")}\nlines:\n#{top[lines, 40].join("\n")}"
     end
 

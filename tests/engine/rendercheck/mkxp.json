@@ -8,5 +8,6 @@
   "textureScalingFactor": 1.0,
   // as the converter sets it for games: where the screen shrinks a sprite, its pixels are blended
   "bitmapSmoothScalingDown": 1,
+  "pathCache": false, // the check loads an image that it has just written
   "customScript": "rendercheck.rb"
 }
