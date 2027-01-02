@@ -14,9 +14,19 @@ note = lambda do |text|
   report << text
 end
 at = -> { remote.state.values_at('map', 'x', 'y') }
+# A map that is not drawn makes its numbers worthless
+seen = lambda do |name|
+  black = remote.black
+  next if black < 0.6 || remote.state['state'] != 'map'
+
+  File.binwrite("#{dir}/black.png", remote.shot)
+  raise "#{name}: #{(black * 100).round} % of the screen is black, see #{dir}/black.png\n#{remote.say('maps')}"
+end
 measure = lambda do |name, &block|
+  seen.call(name)
   remote.say('mark')
   block.call
+  seen.call(name)
   note.call("== #{name} (#{at.call.join(' ')})\n#{remote.say('stats')}")
   File.binwrite("#{dir}/#{name}.png", remote.shot)
 end

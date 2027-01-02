@@ -111,6 +111,14 @@ class Remote
       chunk.call('IDAT', Zlib.deflate(rows.join)) + chunk.call('IEND', '')
   end
 
+  # Part of the top screen that is black, 0 to 1. The bars beside a 4:3 picture are 0.2.
+  def black
+    head, pixels = ask('SHOT top').split("\n".b, 2)
+    height, width, bytes = head.split.map(&:to_i)
+    spots = (0...height * width).step(7)
+    spots.count { |i| pixels.byteslice(i * bytes, bytes).each_byte.all? { |c| c < 9 } }.fdiv(spots.size)
+  end
+
   def rgb565(v) = [(v >> 11) * 255 / 31, ((v >> 5) & 63) * 255 / 63, (v & 31) * 255 / 31].pack('CCC')
 
   # Sends the app beside the one that runs, and starts it. Returns the connection to the new one.
