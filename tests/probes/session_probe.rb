@@ -5,6 +5,7 @@
 # - per state (title, map, message, menu, battle): frames, FPS, 95th percentile and worst frame
 # - every frame over SLOW_MS, with the time spent in image loading, map animations (grass, dust) and
 #   garbage collection. Animation time includes the images it loads.
+# - frames on the map that came late (over LATE_MS): how long the game's code and Graphics.update took in them
 # - map animations: time to start each one, in order
 # - walking: real time per tile against the time the game intends
 # - every save: time, size, or the error the game hides
@@ -18,12 +19,15 @@ module PortalXPSession
   LOG = 'sdmc:/portal-xp/test/session-log.txt'
   RESULT = 'sdmc:/portal-xp/test/session.txt'
   SLOW_MS = 60
+  LATE_MS = 20
   FLUSH_S = 10
   LIVE_S = 60
   ORIGIN = ObjectSpace::WeakMap.new
 
   @frames = Hash.new { |h, k| h[k] = [] }
   @slow = []
+  @late = []
+  @code = @shown = 0.0
   @steps = Hash.new { |h, k| h[k] = [] }
   @cost = Hash.new(0.0)
   @count = Hash.new(0)
@@ -70,6 +74,7 @@ module PortalXPSession
       @cost.clear
       @count.clear
       @files.clear
+      @code = @shown = 0.0
       if now - (@flushed ||= now) >= FLUSH_S
         flush(now)
         now = @flushed = System.uptime
@@ -78,9 +83,16 @@ module PortalXPSession
       @gc = gc
     end
 
+    # Time of the scene's code, and of Graphics.update, in this frame
+    def add(code, shown)
+      @code += code
+      @shown += shown
+    end
+
     def record(ms, gc_ms, now)
       s = state
       @frames[s] << ms
+      @late << [ms, @code * 1000, @shown * 1000] if s == 'map' && ms > LATE_MS && ms < SLOW_MS
       return if ms < SLOW_MS || @slow.size >= 100
 
       @slow << format('  slow %8.2f s %-7s %6.1f ms | images %d, %.1f ms | animations %d, %.1f ms | sounds %d, %.1f ms | gc %d ms%s',
@@ -138,6 +150,11 @@ module PortalXPSession
         lines << format('  %-7s %5d frames %5.1f fps | p95 %.1f ms, worst %.1f ms', s, t.size,
                         t.size / t.sum * 1000, t[(t.size * 0.95).to_i], t[-1])
       end
+      unless @late.empty?
+        profile = %w[composite limiter blit present gl_draw].map { |k| format('%s %.1f', k, prof[k].to_f) }.join(', ')
+        lines << format('  late map frames: %d, %.1f ms, code %.1f, graphics %.1f, longest code %.1f | all frames: %s', @late.size,
+                        *3.times.map { |i| @late.sum { |l| l[i] } / @late.size }, @late.map { |l| l[1] }.max, profile)
+      end
       @steps.each do |intended, t|
         lines << format('  walking %d tiles: %.3f s per tile, intended %.3f', t.size, t.sum / t.size, intended)
       end
@@ -146,6 +163,7 @@ module PortalXPSession
       pass(lines + @slow) if %i[image animation step].all? { |k| @totals[k].positive? }
       @frames.clear
       @steps.clear
+      @late.clear
       @animations.clear
       @slow.clear
     end
@@ -164,8 +182,19 @@ module PortalXPSession
 
   module GraphicsHook
     def update(*args)
+      a = System.uptime
       result = super
+      PortalXPSession.add(0, System.uptime - a)
       PortalXPSession.frame
+      result
+    end
+  end
+
+  module SceneHook
+    def update(*args)
+      a = System.uptime
+      result = super
+      PortalXPSession.add(System.uptime - a, 0)
       result
     end
   end
@@ -223,6 +252,7 @@ module PortalXPSession
     SaveData.singleton_class.prepend(SaveHook)
     Spriteset_Map.prepend(SpritesetHook)
     Game_Player.prepend(PlayerHook)
+    Scene_Map.prepend(SceneHook)
   end
 end
 

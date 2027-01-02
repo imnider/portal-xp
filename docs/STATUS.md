@@ -4,24 +4,26 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `fix/blend-on-panels`, engine the same
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `perf/map-changes`, engine the same
 
 ## Now
-Phase 2 is done. Goal of phase 3: no visible stutter. Seventeenth play session, no crash. The owner finds it more fluid,
-with a few stutters left. Maps run at 50 to 59 FPS in most stretches (43 to 58 before).
-- `off_screen` and `step_images` patches: no work for what cannot be seen, grass image ready before the first step.
-- **Boxes around texts on half transparent panels** (the load screen) are fixed in the engine: the blend let empty pixels
-  change the panel. It was there since the first versions. **Not seen on the console yet.**
-- The purple tint of the map at about 19:00 is the game's own; `check visible` compares it.
+Phase 2 is done. Goal of phase 3: no visible stutter. The owner finds walking more fluid, with a few stutters left, and
+confirmed the texts on half transparent panels on the console. Done since the seventeenth session:
+- Map changes: the engine keeps the last maps, tiles are unpacked by row, autotiles and the grass image stay.
+  Emulator: leaving a building 355 to 110 ms, entering 87 to 53. **Not measured on the console yet.**
+- Small images (menus) are kept with less free memory. The effect can only be seen on the console.
+- The session recorder tells, for late frames on the map, the time of the game's code and of drawing.
 
 ## Next
-1. Owner: look at the texts of the load screen and the menus.
-2. The game's code in map changes (0.3 s), when a neighbouring map appears (50 to 110 ms), and in the menus.
-3. Images: keep those of the party screen in battle (31, 0.27 s each time); decode large attack sheets
+1. Play session: in and out of a building a few times, the party screen twice, walk on a route.
+2. With "late map frames" of that session: what makes frames late while walking.
+3. Remote control for tests, if the owner agrees: a build for tests only that takes buttons and sends screenshots and
+   measurements over the local network, with a key and a copy of the save. Open: whether the app can restart itself.
+4. Images: the party screen (31, 0.27 s each time), if they still load again; decode large attack sheets
    (`Fire3`: 0.44 s) on the spare core or ahead of time.
-4. Text of windows: the level up window still lays out and draws its text about four times.
-5. Native sprite updates for what is on the screen, if the console is not at a stable 60 FPS. See [PERFORMANCE.md](PERFORMANCE.md).
-6. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
+5. Text of windows: the level up window still lays out and draws its text about four times.
+6. Native sprite updates for what is on the screen, if the console is not at a stable 60 FPS. See [PERFORMANCE.md](PERFORMANCE.md).
+7. Not tried with any game but Essentials v21.1 yet. The patches in `converter/patches/` are for v21.
 
 ## Known facts
 - Pokémon Añil 4.14 is in `games/` on the owner's PC for phase 4: 26,571 files, its own sound bank, 44 MP3,
@@ -41,4 +43,4 @@ with a few stutters left. Maps run at 50 to 59 FPS in most stretches (43 to 58 b
   a free one for the app is still to be chosen.
 
 ## Waiting for the owner
-A look at the texts of the load screen and the menus.
+A play session, and a decision about remote control.
