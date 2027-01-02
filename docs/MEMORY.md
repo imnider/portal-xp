@@ -93,3 +93,9 @@ bitmaps still alive with the code that made them.
 - **RGB8 for images without transparency:** a quarter less, no loss. Only for bitmaps never drawn on,
   which the engine cannot know when it loads them.
 - **Collecting Ruby's garbage more often:** each full collection stops the game for about 0.5 s.
+
+## Ruby's own leak on 32-bit processors
+`super` made a call info object each time, and with receivers of different classes the method tables kept them all
+(`TODO: equality` in Ruby 3.1). With the timers of the remote control on, the console ran out of memory after about 20
+minutes. Fixed by Ruby patch 0008: no object more in 2,100 frames. The engine check `super_leaves_nothing` guards it.
+To look for such leaks: `scripts/px remote say internals` twice, with time between them.

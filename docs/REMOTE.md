@@ -18,7 +18,9 @@ console without someone pressing the buttons. **It is never part of a release**:
 | `scripts/px remote keys RIGHT 500 A 80` | Holds buttons, each for some milliseconds; `B+UP` for two |
 | `scripts/px remote say TEXT` | A request to `remote_probe.rb`: `mark`, `stats`, `warp MAP X Y`, ... |
 | `scripts/px remote get PATH [FILE]` | Reads a file under `sdmc:/portal-xp/`, such as `mkxp-stderr.txt` |
-| `scripts/px remote restart dist/portal-xp-remote.3dsx` | Sends a new build and starts it |
+| `scripts/px remote sync` | Sends the scripts and settings of converted games |
+| `scripts/px remote restart [dist/portal-xp-remote.3dsx]` | Sends a new build, if given, and starts again |
+| `scripts/px remote route walk` | Walks on three maps, through a door, opens the party screen; report in `console-results/` |
 
 ## Limits
 - The first start needs a person: nothing listens while the console shows the HOME Menu. The same is true

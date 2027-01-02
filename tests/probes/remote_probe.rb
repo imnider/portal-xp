@@ -8,8 +8,10 @@
 #   go X Y | far       walks there by the shortest way, running; "far" is the place farthest away
 #   roam               puts the player in the largest open area of the map, if it stands in a small one
 #   doors              events that lead to another map: ID:X,Y>MAP
+#   events TEXT        events of the map with this in their name: ID:X,Y NAME
 #   enter ID           walks to such an event and into it
 #   memory             heap, Ruby objects by type
+#   internals          Ruby's internal objects that became more since the last time
 #   warp MAP X Y       puts the player somewhere, without door or walk
 #   free               ends a cutscene that waits
 #   calm [off]         no wild Pokémon
@@ -62,10 +64,18 @@ module PortalXPRemoteProbe
         'marked'
       when 'stats' then stats
       when 'memory' then memory
+      when 'internals'
+        now = PortalXPRemote.internals
+        more = now.map { |k, n| [k, n - (@internals || now)[k].to_i] }.select { |_, n| n > 5 }.sort_by { |_, n| -n }
+        @internals = now
+        "#{now.values.sum} in all; #{more.first(25).map { |k, n| "#{k} +#{n}" }.join(', ')}"
       when 'time' then args.map { |name| time(name) }.join(' ')
       when 'go' then args[0] == 'far' ? go(nil) : go(args.map(&:to_i))
       when 'roam' then roam
       when 'doors' then doors.map { |e, map| "#{e.id}:#{e.x},#{e.y}>#{map}" }.join(' ')
+      when 'events'
+        $game_map.events.values.select { |e| e.name.downcase.include?(args[0].to_s.downcase) }
+                 .map { |e| "#{e.id}:#{e.x},#{e.y} #{e.name}" }.join("\n")
       when 'enter'
         event = $game_map.events[args[0].to_i]
         go([event.x, event.y], into: true)
@@ -237,6 +247,11 @@ module PortalXPRemoteProbe
       lines << format('all frames: code %.1f ms, drawing %.1f | %s', mean.call(@frames, 1), mean.call(@frames, 3),
                       %w[composite limiter blit present gl_draw draws].map { |k| format('%s %.1f', k, prof[k].to_f) }.join(', '))
       lines << format('memory: heap used %d KiB, free %d, linear free %d', prof['heap_used_kb'], prof['heap_free_kb'], prof['linear_free_kb'])
+      sums = Hash.new(0.0)
+      @frames.each { |f| f[7].each { |k, t| sums[k] += t } }
+      unless sums.empty?
+        lines << "each frame, ms: #{sums.sort_by { |_, t| -t }.first(24).map { |k, t| format('%s %.2f', k, t * 1000 / @frames.size) }.join(' | ')}"
+      end
       start = @frames[0][5]
       late.max_by(12) { |f| f[0] }.sort_by { |f| f[5] }.each do |f|
         top = f[7].select { |_, t| t > 0.002 }.sort_by { |_, t| -t }.first(8)
