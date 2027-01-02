@@ -89,11 +89,13 @@ class Remote
   def state = say('state').split.to_h { |pair| pair.split('=', 2) }
 
   # A picture of a screen as PNG. In memory the screen lies on its side: columns from the left, each from below.
+  # With 800 columns each pixel is twice as high as wide: every row is written twice.
   def shot(screen = 'top')
     data = ask("SHOT #{screen}")
     head, pixels = data.split("\n".b, 2)
     height, width, bytes = head.split.map(&:to_i)
     height, width, = [height, width].sort
+    twice = width == 800 ? 2 : 1
     rows = Array.new(height) do |y|
       row = "\0".b
       width.times do |x|
@@ -104,10 +106,10 @@ class Remote
                else pixels.byteslice(at, 3).reverse
                end
       end
-      row
+      row * twice
     end
     chunk = ->(type, body) { [body.bytesize].pack('N') + type + body + [Zlib.crc32(type + body)].pack('N') }
-    "\x89PNG\r\n\x1A\n".b + chunk.call('IHDR', [width, height, 8, 2, 0, 0, 0].pack('NNCCCCC')) +
+    "\x89PNG\r\n\x1A\n".b + chunk.call('IHDR', [width, height * twice, 8, 2, 0, 0, 0].pack('NNCCCCC')) +
       chunk.call('IDAT', Zlib.deflate(rows.join)) + chunk.call('IEND', '')
   end
 

@@ -4,7 +4,7 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-02 · **Phase:** 3, stability and speed · **Branch:** `perf/prepare-maps`, in both repositories
+**Updated:** 2027-01-02 · **Phase:** 3, stability and speed · **Branch:** `feat/sharp-screen`, in both repositories
 
 ## Now
 Phase 2 is done. Goal of phase 3: no visible stutter. The owner finds walking more fluid, with a few stutters left, and
@@ -18,6 +18,8 @@ confirmed the texts on half transparent panels on the console. Done since the se
 - The shadows beside street lamps are right: Essentials draws them so.
 - Standing after entering a map: late frames from 1 in 10 to 1 in 367; the collector's longest run from 39 to 6 ms.
 - Rooms: no more stutters in sight after going in, and the dark frame is half to a quarter. Joined maps: 62 to 24-39 ms.
+- Sharper picture for all games: top screen at 800x240, a fallback for the Old 2DS ([PERFORMANCE.md](PERFORMANCE.md)). The owner accepted it.
+  An "exact pixels" mode comes much later, with more games (decision 13). Games of 640x480 have not been tried.
 
 ## Next
 1. Walking is at 60 FPS on the heaviest route and in the city, 57.5 on Route 1 (map 5) into the next town: grass is done,
@@ -26,9 +28,6 @@ confirmed the texts on half transparent panels on the console. Done since the se
    textures, 33 of windows drawn again, the rest spread out (`profile longest`).
    Party screen 0.52 to 0.23 s and bag 0.32 to 0.20, the same way, while the pause menu is open.
    First attack 148 to 61 ms. **Next:** the end of a battle (two frames of 100 to 120 ms), level up window, `Fire3` again (was 0.44 s).
-   **Sharper picture** (the owner finds it blurry next to the PC; for all games): it is drawn at 320x240, each sprite shrunk on its
-   own (`framebufferScalingFactor` 0.625). Drawing at the game's own 512x384 costs nothing measurable. Plan: that, then one reduction
-   that averages pixels, to the top screen's 800x240 mode (640x240 for the game), so nothing is lost sideways. Nearest pixel alone is worse.
 3. The owner asked for stress tests through the remote control: long walks, many battles and menus, little memory.
    Look at the heap: after a long session it was full once and went on in linear memory (23 MB free there).
 4. Phase 4. The patches in `converter/patches/` are for v21 only; no other game has been tried.

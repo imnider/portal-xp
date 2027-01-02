@@ -27,6 +27,11 @@ module PortalXPAttack
       (m['heap_total_kb'] || 77_824) - m['heap_used_kb']
     end
 
+    def free
+      prof = PortalXPProfile.read
+      format('heap %d, linear %d, video %d KiB', heap_left, prof['linear_free_kb'], prof['vram_free_kb'] || -1)
+    end
+
     def break_up_heap
       blocks = []
       begin
@@ -73,13 +78,13 @@ module PortalXPAttack
         t = System.uptime
         battle.pbAnimation(move, battle.battlers[0], [battle.battlers[1]])
         image&.dispose
-        @lines << format('  %s %s: %.1f s, %d frames, textures %d KiB, at most %d more', move, loaded ? "#{graphic} loaded" : 'cold', System.uptime - t, @frames, before, @peak - before)
+        @lines << format('  %s %s: %.1f s, %d frames, textures %d KiB, at most %d more, free: %s', move, loaded ? "#{graphic} loaded" : 'cold', System.uptime - t, @frames, before, @peak - before, free)
         return finish("FAIL #{move} took #{@peak - before} KiB of textures") if @peak - before > MAX_GROWTH_KB
         return finish("FAIL #{move} was not shown") if @frames < (move == :DRAGONBREATH ? 4 : 12) # half a second long
       end
       finish('PASS')
     rescue StandardError, NoMemoryError, SDLError, MKXPError => e
-      finish("FAIL #{@move} #{e.class}: #{e.message}")
+      finish("FAIL #{@move} #{e.class}: #{e.message} (free: #{free})")
     end
 
     def finish(verdict)

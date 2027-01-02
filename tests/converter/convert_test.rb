@@ -45,7 +45,7 @@ class ConvertTest < Minitest::Test
     assert File.file?(pkg('Graphics/Pictures/portal-xp-test.png'))
     %w[Game.exe RGSS102E.dll Game.rxproj Audio/desktop.ini].each { |f| refute File.exist?(pkg(f)), f }
     conf = File.read(pkg('mkxp.json'))
-    assert_includes conf, '"framebufferScalingFactor": 0.500000'
+    refute_includes conf, 'framebufferScalingFactor' # the engine follows the size that the game sets
     refute_includes conf, 'fixedFramerate' # RGSS1 games count frames: keep the engine's 40
     assert_includes conf, '"preloadScript": ["portal-xp/patches/00_marker.rb"]'
     assert File.file?(pkg('portal-xp/patches/00_marker.rb'))
@@ -216,9 +216,8 @@ class ConvertTest < Minitest::Test
     out, err, st = convert('--id', 't')
     assert st.success?, err
     assert_includes out, 'profile: essentials-v21'
-    assert_includes out, 'screen: 512x384, height used 384'
+    assert_includes out, 'screen: 512x384'
     conf = File.read(pkg('mkxp.json'))
-    assert_includes conf, '"framebufferScalingFactor": 0.625000'
     assert_includes conf, '"bitmapSmoothScalingDown": 1'
     assert_includes conf, '"fixedFramerate": 60'
     %w[animation_load_time animation_references release_mode tilemap_renderer].each { |p| assert File.file?(pkg("portal-xp/patches/#{p}.rb")), p }

@@ -21,16 +21,15 @@ module PortalXP
     # Image height up to which the RGSS Tilemap of the runtime still draws a tileset.
     RGSS_TILESET_HEIGHT = 1300
 
-    attr_reader :game, :id, :height, :fps, :report, :validator
+    attr_reader :game, :id, :fps, :report, :validator
 
-    # opts: id, out, height, fps, patch_set ('auto', 'none' or a directory), preloads (files),
+    # opts: id, out, fps, patch_set ('auto', 'none' or a directory), preloads (files),
     # runtime (.3dsx or nil), clean (remove the package directory first).
     def initialize(game, opts)
       @game = game
       @opts = opts
       @id = opts[:id] || slug(game.title)
       raise ArgumentsError, "--id #{@id.inspect}: use letters, digits, '-' and '_'" unless @id.match?(/\A[A-Za-z0-9_-]+\z/)
-      @height = opts[:height] || game.screen_size[1]
       @fps = opts[:fps] || game.profile[:fps]
       @report = []
       check_paths
@@ -198,18 +197,13 @@ module PortalXP
       end
     end
 
-    def factor
-      240.0 / @height
-    end
-
     def mkxp_json(preloads)
       <<~JSON
         // mkxp-z-3ds config written by portal-xp-convert (replaces the game's own mkxp.json)
         {
           "rgssVersion": 1,
-          // the game screen (height #{@height}) scaled to the 3DS height, bitmaps at full size
+          // the engine fits the screen of the game to the console's
           "enableHires": true,
-          "framebufferScalingFactor": #{format('%.6f', factor)},
           "textureScalingFactor": 1.0,
           // blend pixels when the screen shrinks them: otherwise whole rows of small text vanish
           "bitmapSmoothScalingDown": 1,
@@ -251,7 +245,7 @@ module PortalXP
       r << "game: #{@game.dir}"
       r << (@dry_run ? "package (dry run, nothing written): portal-xp/games/#{@id}/" : "package: #{dest} (SD card: portal-xp/games/#{@id}/)")
       r << "profile: #{@game.profile[:id]} (#{@game.profile[:name]})"
-      r << "screen: #{w}x#{h}, height used #{@height}, scaling factor #{format('%.4f', factor)}"
+      r << "screen: #{w}x#{h}"
       r << "frame rate limit: #{@fps || '40 (RGSS1 default)'}"
       r << "scripts: #{@game.sections.size} sections"
       r << "sound bank for MIDI: #{soundfont || 'none in the game'}"
