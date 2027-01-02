@@ -4,7 +4,7 @@
 # SYNOPSIS
 #   tests/smoke/azahar-smoke.sh --3dsx FILE --result PATH --expect REGEX
 #                               [--timeout SEC] [--screenshot PNG] [--display :N] [--keep-home]
-#                               [--allow-lost-images]
+#                               [--allow-lost-images] [--until REGEX]
 #                               [--sd-file SRC=DEST]... [--sd-dir SRC=DEST]... [--gdb PORT]
 #
 # DESCRIPTION
@@ -23,6 +23,7 @@
 #   --3dsx FILE        homebrew to boot
 #   --result PATH      result file, relative to the virtual SD root (e.g. portal-xp/test/hello.txt)
 #   --expect REGEX     extended regex a result line must match
+#   --until REGEX      wait until a line of the result file matches, not only until it exists (for logs)
 #   --timeout SEC      seconds to wait for the result file (default 120)
 #   --screenshot PNG   save a screenshot of the display when the result appears or on timeout
 #   --display :N       X display (default: the first free one from :100; an existing X server on
@@ -50,7 +51,7 @@ usage() {
 }
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
-FILE="" RESULT="" EXPECT="" TIMEOUT=120 SHOT="" KEEP=0 GDB_PORT="" ALLOW_LOST=0
+FILE="" RESULT="" EXPECT="" TIMEOUT=120 SHOT="" UNTIL="" KEEP=0 GDB_PORT="" ALLOW_LOST=0
 SD_FILES=()
 SD_DIRS=()
 DISPLAY_NUM=""
@@ -59,6 +60,7 @@ while [ $# -gt 0 ]; do
     --3dsx) FILE="${2:?--3dsx needs a value}"; shift 2 ;;
     --result) RESULT="${2:?--result needs a value}"; shift 2 ;;
     --expect) EXPECT="${2:?--expect needs a value}"; shift 2 ;;
+    --until) UNTIL="${2:?--until needs a value}"; shift 2 ;;
     --timeout) TIMEOUT="${2:?--timeout needs a value}"; shift 2 ;;
     --screenshot) SHOT="${2:?--screenshot needs a value}"; shift 2 ;;
     --display) DISPLAY_NUM="${2:?--display needs a value}"; shift 2 ;;
@@ -186,7 +188,7 @@ disown "$PGID" # no job status message ("Aborted") when Azahar dies on SIGTERM
 
 status=1
 deadline=$((SECONDS + TIMEOUT))
-until [ -s "$SDMC/$RESULT" ]; do
+until [ -s "$SDMC/$RESULT" ] && { [ -z "$UNTIL" ] || grep -Eq -- "$UNTIL" "$SDMC/$RESULT"; }; do
   if ! kill -0 "$PGID" 2>/dev/null; then
     echo "azahar-smoke.sh: emulator exited before writing $RESULT; last log lines:" >&2
     tail -n 20 "$AZ_HOME/azahar.log" >&2

@@ -4,7 +4,7 @@ Working state, so that anyone (or an agent with a fresh context) can continue. R
 append: keep it under a page. Finished work lives in Git, decisions in [DECISIONS.md](DECISIONS.md),
 numbers in [PERFORMANCE.md](PERFORMANCE.md).
 
-**Updated:** 2027-01-02 · **Phase:** 3, stability and speed · **Branch:** `perf/ruby`, engine the same
+**Updated:** 2027-01-01 · **Phase:** 3, stability and speed · **Branch:** `perf/ruby`, engine `dev`
 
 ## Now
 Phase 2 is done. Goal of phase 3: no visible stutter. The owner finds walking more fluid, with a few stutters left, and
@@ -12,12 +12,13 @@ confirmed the texts on half transparent panels on the console. Done since the se
 - Remote control for tests ([REMOTE.md](REMOTE.md)) works on the console: plays routes, measures, restarts itself, takes a new
   build in 13 s. Only the first start, or one after a crash, needs the owner.
 - Measured with it: new map tiles no longer copy 4 MB (longest frame on a route 145 to 36 ms), map changes 0.10 / 0.05 s.
+- The game's own code, standing still: 12.5 to 8.4 ms per frame on the heaviest map, 8.8 to 6.0 in the city.
+- Errors without a backtrace crashed the console; they now show their message (provoked there with `fail`).
 - A leak in Ruby itself on 32-bit processors is closed ([MEMORY.md](MEMORY.md)).
 - The shadows beside street lamps are right: Essentials draws them so.
 
 ## Next
-1. Speed of Ruby: the game's code takes 13.5 ms of each frame on a route. Ruby is built with `-O2` and stack protection; compare
-   builds on the console, standing still on map 41.
+1. Slow frames while walking (95th percentile 18 to 22 ms even standing still): find them with `profile` and `stats`.
 2. Party screen (0.44 s the first time, 0.16 later), a building not entered before (0.46 s), battle start, level up window,
    large attack sheets (`Fire3`: 0.44 s).
 3. The owner asked for stress tests through the remote control: long walks, many battles and menus, little memory.

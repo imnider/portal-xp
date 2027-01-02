@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # scripts/px remote route walk [SECONDS]: continues the saved game of Essentials v21.1, then walks on three
 # maps, through a door and opens the party screen. Positions are of its sample maps. Pictures and numbers go to console-results/.
+$stdout.sync = true
 seconds = (ARGV[2] || 15).to_i
 dir = Time.now.strftime('console-results/%Y%m%d-%H%M%S-walk')
 FileUtils.mkdir_p(dir)

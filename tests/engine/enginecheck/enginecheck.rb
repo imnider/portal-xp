@@ -58,6 +58,23 @@ begin
   total = sum.call(2000)
   grown = internal.call - before
   check.call('super_leaves_nothing', total == 2000 * 24 && grown < 500, "sum #{total}, #{grown} objects more")
+  # methods that call themselves without end raise an error, and do not run over the stack of the thread
+  plain = Class.new { def again(n) = again(n + 1) + 1 }
+  wrapped = Class.new { def again(*) = 1 }
+  wrapped.prepend(Module.new do
+    define_method(:again) do |*args, **keys, &block|
+      a = again(*args)
+      super(*args, **keys, &block) + a
+    end
+  end)
+  sorted = Class.new { def again(n) = [2, 1].sort_by { again(n + 1) } }
+  ends = [plain, wrapped, sorted].map do |kind|
+    kind.new.again(0)
+    'no error'
+  rescue SystemStackError
+    'error'
+  end
+  check.call('endless_recursion', ends.all?('error'), ends.join(', '))
   # textures of bitmaps read with get_pixel are released on dispose (fork bitmap.cpp hook):
   # 24 x 640x480 (2 MB of linear memory each on the 3DS) would exhaust the 32 MB linear heap
   red = Color.new(255, 0, 0)

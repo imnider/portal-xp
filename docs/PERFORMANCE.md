@@ -199,5 +199,19 @@ The routes were not exactly the same: the first one began in a small fenced area
 3.8 of drawing on average. The session recorder itself stopped the game for 60 to 180 ms every 10 s; it now waits for a
 moment without steps, so the numbers of earlier sessions are a little too high.
 
+**The game's own code, standing still** (2027-01-01, same console by remote control, 5 s per place; before: portal-xp
+8e6e4b3 with engine 69c7f6ae). Milliseconds of each frame, without drawing (about 6 more, unchanged):
+
+| | Map 41, 96 events | Map 7, city |
+|---|---|---|
+| Before | 12.5 | 8.8 |
+| Ruby without stack protection | 11.7 | 8.5 |
+| + sprites far away are not even asked, shadows share their work | 9.8 | 7.5 |
+| + battery asked now and then, not in each frame (1 ms in the system) | 8.4 | 6.0 |
+| 95th percentile of whole frames, before / after | 26.5 / 22.4 | 20.5 / 18.6 |
+
+Ruby with `-O3` was no better than with `-O2` (11.6 and 8.4) and is 0.5 MB larger. A sampling profiler for Ruby found the
+battery (`profile` in the remote control).
+
 **MIDI music** (ninth session, 11 songs): 5.5 to 8.3 % of the audio core (core 2). Opening a song takes
 0.14 s on average, 0.29 at most, on the game's thread. Opening an Ogg song takes 0.45 to 0.5 s.
